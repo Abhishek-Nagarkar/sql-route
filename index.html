@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Route: PostgreSQL for interviews</title>
+<meta name="description" content="A free, hands-on SQL and PostgreSQL course for interviews, built around one online grocery store. Runnable examples, practice questions and an in-browser PostgreSQL playground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly, practical teacher; plain words, every claim runnable.
+   IDEA: a delivery route through a grocery store's database; each module is a stop.
+   PICTURE: the hand-drawn route map in the first screen, stops fill in as you finish them.
+   COLOUR and TYPE: leaf green field, lime accent, turmeric for warnings; Archivo headings, Source Sans body, JetBrains Mono code.
+   LAYOUT: green band with title and map; sticky stop list beside one readable column; playground drawer at the bottom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfcf7,#0d1a15);--panel:light-dark(#ffffff,#13251e);--ink:light-dark(#16241d,#e6efe9);--muted:light-dark(#53645b,#a3b5ab);
+--line:light-dark(#dfe6df,#26392f);--leaf:#0f3d2e;--leaf2:light-dark(#145a41,#7fd3a8);--lime:#c6e24a;--lime-ink:#253100;
+--turmeric:light-dark(#b8740a,#f2b632);--code:light-dark(#0f241b,#08130e);--code-ink:#e7f2ea;--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.brand{font-family:Archivo,system-ui,sans-serif;line-height:1.1;text-wrap:balance}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+a{color:var(--leaf2)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;padding:10px max(4vw,16px);background:var(--leaf);color:#eaf5ee;border-bottom:1px solid #0a2d22}
+.brand{font-weight:800;font-size:20px;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.top .grow{flex:1}
+.prog{font-size:14px;color:#cfe5d8;white-space:nowrap}
+.prog b{color:var(--lime)}
+.btn{font:600 15px "Source Sans 3",sans-serif;border-radius:10px;padding:9px 14px;min-height:40px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--leaf2)}
+.btn.lime{background:var(--lime);color:var(--lime-ink);border-color:var(--lime)}
+.btn.ghost{background:transparent;color:inherit;border-color:rgba(255,255,255,.35)}
+@media(max-width:560px){.prog{display:none}}
+</style>
+<header class="top">
+  <a class="brand" href="#start"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#c6e24a"/><path d="M6 15c3-6 10-8 14-6-2 5-8 9-14 6z" fill="#0f3d2e"/></svg>SQL Route</a>
+  <span class="grow"></span>
+  <span class="prog" id="prog"><b>0</b> of 13 stops done</span>
+  <button class="btn lime" id="openPg" type="button">Playground</button>
+</header>
+
+<style>
+.hero{background:var(--leaf);color:#eaf5ee;padding:clamp(28px,5vw,56px) max(5vw,16px) 0}
+.hero-in{max-width:1240px;margin:0 auto}
+.hero h1{font-size:clamp(34px,5.2vw,56px);font-weight:800;margin:0 0 14px;color:#fff;max-width:17ch}
+.hero p.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:0 0 20px;color:#cfe5d8}
+.facts{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 8px;padding:0;list-style:none;font-size:15px;color:#cfe5d8}
+.facts b{font-family:Archivo,sans-serif;font-size:24px;color:var(--lime);display:block;line-height:1}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 8px}
+.map{margin-top:18px;position:relative}
+.map svg{display:block;width:100%;height:auto}
+.map .wide{display:block}.map .tall{display:none}
+@media(max-width:720px){.map .wide{display:none}.map .tall{display:block;max-width:420px;margin:0 auto}}
+.stop{cursor:pointer}
+.stop circle.dot{fill:#0f3d2e;stroke:#c6e24a;stroke-width:3;transition:fill .2s}
+.stop.done circle.dot{fill:#c6e24a}
+.stop text{fill:#eaf5ee;font:600 15px "Source Sans 3",sans-serif}
+.stop text.ph{fill:#9fc4b0;font:600 12px "Source Sans 3",sans-serif;letter-spacing:.02em}
+.stop:hover circle.dot,.stop:focus circle.dot{fill:#e6f59a}
+.stop:focus{outline:none}
+.stop:focus-visible circle.dot{stroke:#fff;stroke-width:4}
+.sample{font-size:13px;color:#9fc4b0;margin:10px 0 0;padding-bottom:18px}
+</style>
+<section class="hero" id="top">
+  <div class="hero-in">
+    <h1>Learn SQL the way interviews test it</h1>
+    <p class="lede">A free, hands-on PostgreSQL course built around one online grocery store, <b>Nimbu Mart</b>. Every example runs on a real PostgreSQL database inside your browser, so you can read, run and change the queries as you go.</p>
+    <ul class="facts">
+      <li><b>13</b>modules</li>
+      <li><b>167</b>runnable queries</li>
+      <li><b>75</b>practice questions</li>
+      <li><b>1</b>store, start to finish</li>
+    </ul>
+    <div class="cta">
+      <a class="btn lime" href="#start-setup">Start the route</a>
+      <a class="btn ghost" href="#interview">Jump to interview questions</a>
+    </div>
+    <div class="map" aria-label="Course route map">
+      <svg class="wide" viewBox="0 0 1200 330" role="img" aria-label="Route map of the 13 course stops"><path d="M40 100 H1110 C1190 100 1190 262 1110 262 H90" fill="none" stroke="#0a2d22" stroke-width="30" stroke-linecap="round"/><path d="M40 100 H1110 C1190 100 1190 262 1110 262 H90" fill="none" stroke="#c6e24a" stroke-width="2.5" stroke-dasharray="10 12" opacity=".7"/><g><circle cx="40" cy="100" r="9" fill="#eaf5ee"/><text x="40" y="70" text-anchor="middle" style="fill:#9fc4b0;font:600 12px 'Source Sans 3',sans-serif">START</text></g><g><path d="M80 262 v-46 l26 10 -26 10" fill="#c6e24a" stroke="#c6e24a" stroke-width="3" stroke-linejoin="round"/><text x="44" y="200" style="fill:#eaf5ee;font:700 15px Archivo,sans-serif">Interview ready</text></g><g class="stop" data-mod="select" data-target="select" tabindex="0" role="link" aria-label="Stop 1: Reading data with SELECT"><text class="ph" x="130" y="76" text-anchor="middle">Foundations</text><circle class="dot" cx="130" cy="100" r="13"/><text x="130" y="134" text-anchor="middle">SELECT basics</text></g><g class="stop" data-mod="functions" data-target="functions" tabindex="0" role="link" aria-label="Stop 2: Functions, CASE and NULL handling"><circle class="dot" cx="286" cy="100" r="13"/><text x="286" y="134" text-anchor="middle">Functions &amp; CASE</text></g><g class="stop" data-mod="aggregation" data-target="aggregation" tabindex="0" role="link" aria-label="Stop 3: Aggregation, GROUP BY and HAVING"><circle class="dot" cx="442" cy="100" r="13"/><text x="442" y="134" text-anchor="middle">GROUP BY</text></g><g class="stop" data-mod="joins" data-target="joins" tabindex="0" role="link" aria-label="Stop 4: Joins: combining tables"><text class="ph" x="598" y="76" text-anchor="middle">Combining data</text><circle class="dot" cx="598" cy="100" r="13"/><text x="598" y="134" text-anchor="middle">Joins</text></g><g class="stop" data-mod="subqueries" data-target="subqueries" tabindex="0" role="link" aria-label="Stop 5: Subqueries, EXISTS and set operations"><circle class="dot" cx="754" cy="100" r="13"/><text x="754" y="134" text-anchor="middle">Subqueries</text></g><g class="stop" data-mod="ctes" data-target="ctes" tabindex="0" role="link" aria-label="Stop 6: CTEs and recursive queries"><circle class="dot" cx="910" cy="100" r="13"/><text x="910" y="134" text-anchor="middle">CTEs</text></g><g class="stop" data-mod="windows" data-target="windows" tabindex="0" role="link" aria-label="Stop 7: Window functions"><text class="ph" x="1066" y="76" text-anchor="middle">Analytics</text><circle class="dot" cx="1066" cy="100" r="13"/><text x="1066" y="134" text-anchor="middle">Window functions</text></g><g class="stop" data-mod="changing-data" data-target="changing-data" tabindex="0" role="link" aria-label="Stop 8: Creating tables and changing data"><text class="ph" x="988" y="238" text-anchor="middle">Building</text><circle class="dot" cx="988" cy="262" r="13"/><text x="988" y="296" text-anchor="middle">DDL &amp; DML</text></g><g class="stop" data-mod="design" data-target="design" tabindex="0" role="link" aria-label="Stop 9: Schema design and normalization"><circle class="dot" cx="832" cy="262" r="13"/><text x="832" y="296" text-anchor="middle">Schema design</text></g><g class="stop" data-mod="indexes" data-target="indexes" tabindex="0" role="link" aria-label="Stop 10: Indexes and query performance"><text class="ph" x="676" y="238" text-anchor="middle">Production</text><circle class="dot" cx="676" cy="262" r="13"/><text x="676" y="296" text-anchor="middle">Indexes</text></g><g class="stop" data-mod="transactions" data-target="transactions" tabindex="0" role="link" aria-label="Stop 11: Transactions, ACID and concurrency"><circle class="dot" cx="520" cy="262" r="13"/><text x="520" y="296" text-anchor="middle">Transactions</text></g><g class="stop" data-mod="interview" data-target="interview" tabindex="0" role="link" aria-label="Stop 12: Interview question bank"><text class="ph" x="364" y="238" text-anchor="middle">Interview</text><circle class="dot" cx="364" cy="262" r="13"/><text x="364" y="296" text-anchor="middle">Interview bank</text></g><g class="stop" data-mod="cheatsheet" data-target="cheatsheet" tabindex="0" role="link" aria-label="Stop 13: Cheat sheet and theory questions"><circle class="dot" cx="208" cy="262" r="13"/><text x="208" y="296" text-anchor="middle">Cheat sheet</text></g></svg>
+      <svg class="tall" viewBox="0 0 360 946" role="img" aria-label="Route map of the course stops"><path d="M50 30 V906" stroke="#0a2d22" stroke-width="24" stroke-linecap="round"/><path d="M50 30 V906" stroke="#c6e24a" stroke-width="2" stroke-dasharray="8 10" opacity=".7"/><g class="stop" data-mod="select" data-target="select" tabindex="0" role="link" aria-label="Stop 1: Reading data with SELECT"><circle class="dot" cx="50" cy="70" r="12"/><text x="80" y="75">SELECT basics <tspan style="fill:#9fc4b0;font-size:12px">· Foundations</tspan></text></g><g class="stop" data-mod="functions" data-target="functions" tabindex="0" role="link" aria-label="Stop 2: Functions, CASE and NULL handling"><circle class="dot" cx="50" cy="132" r="12"/><text x="80" y="137">Functions &amp; CASE</text></g><g class="stop" data-mod="aggregation" data-target="aggregation" tabindex="0" role="link" aria-label="Stop 3: Aggregation, GROUP BY and HAVING"><circle class="dot" cx="50" cy="194" r="12"/><text x="80" y="199">GROUP BY</text></g><g class="stop" data-mod="joins" data-target="joins" tabindex="0" role="link" aria-label="Stop 4: Joins: combining tables"><circle class="dot" cx="50" cy="256" r="12"/><text x="80" y="261">Joins <tspan style="fill:#9fc4b0;font-size:12px">· Combining data</tspan></text></g><g class="stop" data-mod="subqueries" data-target="subqueries" tabindex="0" role="link" aria-label="Stop 5: Subqueries, EXISTS and set operations"><circle class="dot" cx="50" cy="318" r="12"/><text x="80" y="323">Subqueries</text></g><g class="stop" data-mod="ctes" data-target="ctes" tabindex="0" role="link" aria-label="Stop 6: CTEs and recursive queries"><circle class="dot" cx="50" cy="380" r="12"/><text x="80" y="385">CTEs</text></g><g class="stop" data-mod="windows" data-target="windows" tabindex="0" role="link" aria-label="Stop 7: Window functions"><circle class="dot" cx="50" cy="442" r="12"/><text x="80" y="447">Window functions <tspan style="fill:#9fc4b0;font-size:12px">· Analytics</tspan></text></g><g class="stop" data-mod="changing-data" data-target="changing-data" tabindex="0" role="link" aria-label="Stop 8: Creating tables and changing data"><circle class="dot" cx="50" cy="504" r="12"/><text x="80" y="509">DDL &amp; DML <tspan style="fill:#9fc4b0;font-size:12px">· Building</tspan></text></g><g class="stop" data-mod="design" data-target="design" tabindex="0" role="link" aria-label="Stop 9: Schema design and normalization"><circle class="dot" cx="50" cy="566" r="12"/><text x="80" y="571">Schema design</text></g><g class="stop" data-mod="indexes" data-target="indexes" tabindex="0" role="link" aria-label="Stop 10: Indexes and query performance"><circle class="dot" cx="50" cy="628" r="12"/><text x="80" y="633">Indexes <tspan style="fill:#9fc4b0;font-size:12px">· Production</tspan></text></g><g class="stop" data-mod="transactions" data-target="transactions" tabindex="0" role="link" aria-label="Stop 11: Transactions, ACID and concurrency"><circle class="dot" cx="50" cy="690" r="12"/><text x="80" y="695">Transactions</text></g><g class="stop" data-mod="interview" data-target="interview" tabindex="0" role="link" aria-label="Stop 12: Interview question bank"><circle class="dot" cx="50" cy="752" r="12"/><text x="80" y="757">Interview bank <tspan style="fill:#9fc4b0;font-size:12px">· Interview</tspan></text></g><g class="stop" data-mod="cheatsheet" data-target="cheatsheet" tabindex="0" role="link" aria-label="Stop 13: Cheat sheet and theory questions"><circle class="dot" cx="50" cy="814" r="12"/><text x="80" y="819">Cheat sheet</text></g><text x="80" y="911" style="fill:#eaf5ee;font:700 15px Archivo,sans-serif">Interview ready</text></svg>
+    </div>
+    <p class="sample">Nimbu Mart is a fictional store, and all of its data is made up for practice.</p>
+  </div>
+</section>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;padding:0 max(5vw,16px)}
+nav.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 90px);overflow:auto;padding:28px 0 40px;font-size:15px}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:s}
+nav.toc li a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;text-decoration:none;color:var(--muted)}
+nav.toc li a:hover{background:var(--line);color:var(--ink)}
+nav.toc li a.on{color:var(--ink);background:light-dark(#eef5e3,#1b3328);font-weight:600}
+nav.toc .pip{width:12px;height:12px;border-radius:50%;border:2px solid var(--leaf2);flex:none}
+nav.toc li.done .pip{background:var(--lime);border-color:var(--lime)}
+nav.toc .ph{font:700 12px Archivo,sans-serif;color:var(--muted);margin:16px 10px 4px}
+.chips{display:none}
+main{padding:28px 0 140px;max-width:780px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}nav.toc{display:none}
+ .chips{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:60px;background:var(--bg);z-index:20}
+ .chips a{flex:none;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;text-decoration:none;color:var(--ink);white-space:nowrap}
+ .chips a.done{background:var(--lime);color:var(--lime-ink);border-color:var(--lime)}}
+</style>
+<div class="chips" id="chips"><a href="#start">Start</a><a href="#select" data-mod="select">SELECT basics</a><a href="#functions" data-mod="functions">Functions &amp; CASE</a><a href="#aggregation" data-mod="aggregation">GROUP BY</a><a href="#joins" data-mod="joins">Joins</a><a href="#subqueries" data-mod="subqueries">Subqueries</a><a href="#ctes" data-mod="ctes">CTEs</a><a href="#windows" data-mod="windows">Window functions</a><a href="#changing-data" data-mod="changing-data">DDL &amp; DML</a><a href="#design" data-mod="design">Schema design</a><a href="#indexes" data-mod="indexes">Indexes</a><a href="#transactions" data-mod="transactions">Transactions</a><a href="#interview" data-mod="interview">Interview bank</a><a href="#cheatsheet" data-mod="cheatsheet">Cheat sheet</a></div>
+<div class="wrap">
+<nav class="toc" aria-label="Modules"><ol><li><a href="#start"><span class="pip" style="border-style:dashed"></span>How it works</a></li><li aria-hidden="true"><div class="ph">Foundations</div></li><li data-mod="select"><a href="#select"><span class="pip"></span>SELECT basics</a></li><li data-mod="functions"><a href="#functions"><span class="pip"></span>Functions &amp; CASE</a></li><li data-mod="aggregation"><a href="#aggregation"><span class="pip"></span>GROUP BY</a></li><li aria-hidden="true"><div class="ph">Combining data</div></li><li data-mod="joins"><a href="#joins"><span class="pip"></span>Joins</a></li><li data-mod="subqueries"><a href="#subqueries"><span class="pip"></span>Subqueries</a></li><li data-mod="ctes"><a href="#ctes"><span class="pip"></span>CTEs</a></li><li aria-hidden="true"><div class="ph">Analytics</div></li><li data-mod="windows"><a href="#windows"><span class="pip"></span>Window functions</a></li><li aria-hidden="true"><div class="ph">Building</div></li><li data-mod="changing-data"><a href="#changing-data"><span class="pip"></span>DDL &amp; DML</a></li><li data-mod="design"><a href="#design"><span class="pip"></span>Schema design</a></li><li aria-hidden="true"><div class="ph">Production</div></li><li data-mod="indexes"><a href="#indexes"><span class="pip"></span>Indexes</a></li><li data-mod="transactions"><a href="#transactions"><span class="pip"></span>Transactions</a></li><li aria-hidden="true"><div class="ph">Interview</div></li><li data-mod="interview"><a href="#interview"><span class="pip"></span>Interview bank</a></li><li data-mod="cheatsheet"><a href="#cheatsheet"><span class="pip"></span>Cheat sheet</a></li></ol></nav>
+<main id="main">
+
+<style>
+section.mod{padding-top:28px;border-top:1px solid var(--line);margin-top:40px}
+section.mod:first-child{border-top:0;margin-top:0}
+.mod-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.mod-head .kicker{font:700 14px Archivo,sans-serif;color:var(--leaf2)}
+.mod-head .time{font-size:14px;color:var(--muted)}
+section.mod>h1,.mod-head h1{font-size:clamp(30px,3.6vw,40px);font-weight:800;margin:6px 0 14px;width:100%}
+main h2{font-size:24px;font-weight:700;margin:36px 0 10px}
+main h3{font-size:19px;font-weight:700;margin:26px 0 8px}
+main p,main li{max-width:70ch}
+main table{border-collapse:collapse;width:100%;margin:14px 0 20px;font-size:15.5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+main th,main td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+main th{font-family:Archivo,sans-serif;font-size:14px;background:light-dark(#eef5e3,#1b3328)}
+main tr:last-child td{border-bottom:0}
+main :not(pre)>code{background:light-dark(#edf2ea,#1d3128);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}
+@media(max-width:600px){main table{font-size:14px}main th,main td{padding:7px 8px}}
+.callout{border:1px solid var(--line);border-left:5px solid var(--leaf2);background:var(--panel);border-radius:0 12px 12px 0;padding:12px 18px;margin:18px 0}
+.callout.warn{border-left-color:var(--turmeric)}
+.callout.interview{border-left-color:var(--lime);background:light-dark(#f6fbe6,#17291f)}
+.callout-label{display:block;font:700 14px Archivo,sans-serif;margin-bottom:2px;color:var(--leaf2)}
+.callout.warn .callout-label{color:var(--turmeric)}
+.callout p{margin:.5em 0}
+</style>
+
+<style>
+.code{margin:14px 0 18px;border-radius:12px;overflow:hidden;background:var(--code);border:1px solid #1d3a2d}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;color:var(--code-ink);font-size:15px;line-height:1.55}
+.code pre code{font-size:inherit;background:none;padding:0}
+.code .bar{display:flex;gap:6px;justify-content:flex-end;padding:6px 8px;background:#0a1c14;border-top:1px solid #1d3a2d;flex-wrap:wrap}
+.code .bar button{font:600 13px "Source Sans 3",sans-serif;background:#163628;color:#d9ece1;border:1px solid #275240;border-radius:8px;padding:6px 12px;min-height:34px;cursor:pointer}
+.code .bar button.run{background:var(--lime);color:var(--lime-ink);border-color:var(--lime)}
+.code .bar button:hover{filter:brightness(1.1)}
+.code .bar .note{margin-right:auto;align-self:center;font-size:13px;color:#8fb7a2}
+.k{color:#c6e24a;font-weight:600}.s{color:#f6c77a}.n{color:#9fd7ff}.c{color:#7f9f8f;font-style:italic}.f{color:#a8e6c4}
+.out{background:var(--panel);color:var(--ink);border-top:1px solid #1d3a2d;max-height:380px;overflow:auto;font-size:14px}
+.out table{margin:0;border:0;border-radius:0;font-size:14px;font-family:"JetBrains Mono",monospace;border-collapse:collapse;width:100%;background:var(--panel)}
+.out th{position:sticky;top:0;font-family:"JetBrains Mono",monospace;font-size:13px;text-align:left;background:light-dark(#eef5e3,#1b3328)}
+.out td,.out th{padding:5px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.erd{overflow-x:auto;margin:14px 0}.erd svg{display:block;width:100%;min-width:760px;height:auto}
+.out td.num{text-align:right}
+.out td.null{color:var(--muted);font-style:italic}
+.out .meta{padding:6px 12px;color:var(--muted);font-size:13px;font-family:"Source Sans 3",sans-serif}
+.out .err{padding:10px 12px;color:var(--danger);font-family:"JetBrains Mono",monospace;font-size:13.5px;white-space:pre-wrap}
+.out .ok{padding:10px 12px;color:var(--leaf2);font-weight:600}
+.out pre.plan{margin:0;padding:10px 12px;font-size:13px;white-space:pre;color:var(--ink)}
+</style>
+
+<style>
+.practice{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px 16px;margin:14px 0}
+.pq{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.ptext{flex:1 1 300px}
+.ptext p{margin:0}
+.pnum{font:800 15px Archivo,sans-serif;color:var(--muted);padding-top:2px}
+.lvl{font:700 12px Archivo,sans-serif;padding:4px 9px;border-radius:99px;flex:none;margin-top:2px}
+.lvl-easy{background:light-dark(#e3f4d6,#23422c);color:light-dark(#2f5d14,#bfe8a3)}
+.lvl-medium{background:light-dark(#fdf0d2,#46371a);color:light-dark(#7a4d00,#f8d58c)}
+.lvl-hard{background:light-dark(#fbe1dc,#4a2520);color:light-dark(#8c2a1c,#ffb4a6)}
+.practice details{margin-top:10px}
+.practice summary,.qa summary{cursor:pointer;font-weight:600;color:var(--leaf2);min-height:32px;display:flex;align-items:center}
+.practice details.hint summary{color:var(--turmeric)}
+.practice details p{margin:.4em 0}
+.answer{padding:4px 0}
+.try{display:block;width:100%;min-height:96px;margin-top:12px;font:14.5px/1.5 "JetBrains Mono",monospace;background:var(--code);color:var(--code-ink);border:1px solid #1d3a2d;border-radius:10px 10px 0 0;padding:12px 14px;resize:vertical}
+.try+.code{margin-top:0;border-radius:0 0 12px 12px}
+.qa{border-bottom:1px solid var(--line);padding:8px 0}
+.qa summary{color:var(--ink);font-size:17.5px}
+.qa div{padding:2px 0 6px}
+.donebar{margin:36px 0 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px;border-radius:14px;background:light-dark(#eef5e3,#17291f)}
+.donebar .btn.on{background:var(--lime);border-color:var(--lime);color:var(--lime-ink)}
+.next{margin-left:auto;font-weight:600}
+</style>
+
+<section class="mod" id="start">
+  <div class="mod-head"><span class="kicker">Before you start</span><span class="time">30 minutes</span><h1>How this course works</h1></div>
+  <p>The route has 13 stops. Each one teaches a topic through questions a real online grocery business would ask its data. Every stop has explanations, runnable examples, warnings about common mistakes, an "interview angle" box, and practice questions with hints and solutions.</p>
+  <ol>
+    <li><b>Read and run.</b> Press <b>Run</b> on any example. A real PostgreSQL server starts inside your browser the first time (about 16 MB, then cached), with the Nimbu Mart data already loaded.</li>
+    <li><b>Change things.</b> Edit a query in the playground, break it, fix it. Nothing you do here can harm anything; <b>Reset data</b> restores the original database.</li>
+    <li><b>Practise before peeking.</b> Each practice question has a box to write your own answer. Run it, then compare with the solution.</li>
+  </ol>
+  <p>The suggested order is the route order. If an interview is close, do stops 1 to 7 and then the interview bank. Stops 9 to 11 come up in backend and system design rounds.</p>
+
+  <h2 id="start-nimbu">Meet Nimbu Mart</h2>
+  <p>Nimbu Mart delivers groceries in six Indian cities. Customers sign up, browse products arranged in categories, place orders, and pay by UPI, card, cash or wallet. Fifteen staff run the business. The database has seven tables:</p>
+  <div class="erd"><svg viewBox="0 0 1000 510" role="img" aria-label="Nimbu Mart database diagram"><style>.erd text{font:13px "JetBrains Mono",monospace;fill:var(--ink)}.erd .th{font:700 14px Archivo,sans-serif;fill:#fff}.erd .k{fill:var(--leaf2);font-weight:600}.erd .ln{fill:none;stroke:var(--leaf2);stroke-width:1.6}.erd .tb{fill:var(--panel);stroke:var(--line);stroke-width:1.5}</style><path class="ln" d="M250 66.0 H285 V90.0 H320"/><path class="ln" d="M520 66.0 H590"/><path class="ln" d="M420 174 V300"/><path class="ln" d="M780 90.0 H800 V296.0 H780"/><path class="ln" d="M780 344.0 H805 V296.0 H830"/><path class="ln" d="M20 186.0 H8 V66.0 H20"/><path class="ln" d="M980 344.0 H992 V296.0 H980"/><path class="ln" d="M20 442.0 H8 V346.0 H20"/><rect class="tb" x="20" y="20" width="230" height="178" rx="10"/><path d="M20 54 V30 a10 10 0 0 1 10 -10 H240 a10 10 0 0 1 10 10 V54 Z" fill="#0f3d2e"/><text class="th" x="32" y="42">customers</text><text x="32" y="71">customer_id</text><text class="k" x="238" y="71" text-anchor="end">PK</text><text x="32" y="95">name</text><text x="32" y="119">email</text><text x="32" y="143">city</text><text x="32" y="167">signup_date</text><text x="32" y="191">referred_by</text><text class="k" x="238" y="191" text-anchor="end">FK</text><rect class="tb" x="320" y="20" width="200" height="154" rx="10"/><path d="M320 54 V30 a10 10 0 0 1 10 -10 H510 a10 10 0 0 1 10 10 V54 Z" fill="#0f3d2e"/><text class="th" x="332" y="42">orders</text><text x="332" y="71">order_id</text><text class="k" x="508" y="71" text-anchor="end">PK</text><text x="332" y="95">customer_id</text><text class="k" x="508" y="95" text-anchor="end">FK</text><text x="332" y="119">order_date</text><text x="332" y="143">status</text><text x="332" y="167">delivery_fee</text><rect class="tb" x="590" y="20" width="190" height="130" rx="10"/><path d="M590 54 V30 a10 10 0 0 1 10 -10 H770 a10 10 0 0 1 10 10 V54 Z" fill="#0f3d2e"/><text class="th" x="602" y="42">order_items</text><text x="602" y="71">order_id</text><text class="k" x="768" y="71" text-anchor="end">FK</text><text x="602" y="95">product_id</text><text class="k" x="768" y="95" text-anchor="end">FK</text><text x="602" y="119">quantity</text><text x="602" y="143">unit_price</text><rect class="tb" x="320" y="300" width="200" height="154" rx="10"/><path d="M320 334 V310 a10 10 0 0 1 10 -10 H510 a10 10 0 0 1 10 10 V334 Z" fill="#0f3d2e"/><text class="th" x="332" y="322">payments</text><text x="332" y="351">payment_id</text><text class="k" x="508" y="351" text-anchor="end">PK</text><text x="332" y="375">order_id</text><text class="k" x="508" y="375" text-anchor="end">FK</text><text x="332" y="399">amount</text><text x="332" y="423">method</text><text x="332" y="447">paid_at</text><rect class="tb" x="590" y="250" width="190" height="178" rx="10"/><path d="M590 284 V260 a10 10 0 0 1 10 -10 H770 a10 10 0 0 1 10 10 V284 Z" fill="#0f3d2e"/><text class="th" x="602" y="272">products</text><text x="602" y="301">product_id</text><text class="k" x="768" y="301" text-anchor="end">PK</text><text x="602" y="325">name</text><text x="602" y="349">category_id</text><text class="k" x="768" y="349" text-anchor="end">FK</text><text x="602" y="373">price</text><text x="602" y="397">stock</text><text x="602" y="421">is_active</text><rect class="tb" x="830" y="250" width="150" height="106" rx="10"/><path d="M830 284 V260 a10 10 0 0 1 10 -10 H970 a10 10 0 0 1 10 10 V284 Z" fill="#0f3d2e"/><text class="th" x="842" y="272">categories</text><text x="842" y="301">category_id</text><text class="k" x="968" y="301" text-anchor="end">PK</text><text x="842" y="325">name</text><text x="842" y="349">parent_id</text><text class="k" x="968" y="349" text-anchor="end">FK</text><rect class="tb" x="20" y="300" width="230" height="202" rx="10"/><path d="M20 334 V310 a10 10 0 0 1 10 -10 H240 a10 10 0 0 1 10 10 V334 Z" fill="#0f3d2e"/><text class="th" x="32" y="322">employees</text><text x="32" y="351">employee_id</text><text class="k" x="238" y="351" text-anchor="end">PK</text><text x="32" y="375">name</text><text x="32" y="399">department</text><text x="32" y="423">role</text><text x="32" y="447">manager_id</text><text class="k" x="238" y="447" text-anchor="end">FK</text><text x="32" y="471">salary</text><text x="32" y="495">hire_date</text></svg></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Table</th><th>One row is</th><th>Things worth noticing</th></tr></thead>
+    <tbody>
+      <tr><td><code>customers</code></td><td>a shopper (24)</td><td>two have no city (NULL); <code>referred_by</code> points to another customer; six never ordered</td></tr>
+      <tr><td><code>categories</code></td><td>a product category (11)</td><td>a tree: <code>parent_id</code> points to the parent category</td></tr>
+      <tr><td><code>products</code></td><td>an item for sale (23)</td><td>some are out of stock or inactive; two were never ordered</td></tr>
+      <tr><td><code>orders</code></td><td>one checkout (60, Jan–Dec 2025)</td><td><code>status</code> is PLACED, SHIPPED, DELIVERED or CANCELLED</td></tr>
+      <tr><td><code>order_items</code></td><td>one product in one order</td><td>stores the <code>unit_price</code> paid, which can differ from today's price</td></tr>
+      <tr><td><code>payments</code></td><td>money received for an order</td><td>cancelled orders and some new orders have no payment</td></tr>
+      <tr><td><code>employees</code></td><td>a staff member (15)</td><td><code>manager_id</code> points to another employee; some salaries are tied on purpose</td></tr>
+    </tbody>
+  </table></div>
+  <div class="code" data-sql="1"><pre><code>SELECT 'customers' AS table_name, COUNT(*) AS row_count FROM customers
+UNION ALL SELECT 'categories', COUNT(*) FROM categories
+UNION ALL SELECT 'products', COUNT(*) FROM products
+UNION ALL SELECT 'orders', COUNT(*) FROM orders
+UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
+UNION ALL SELECT 'payments', COUNT(*) FROM payments
+UNION ALL SELECT 'employees', COUNT(*) FROM employees;</code></pre></div>
+
+  <h2 id="start-setup">Set up PostgreSQL on your own computer</h2>
+  <p>The in-browser playground is enough for this whole course. For interviews you should also be comfortable with a real installation and the <code>psql</code> command line.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>System</th><th>Install</th></tr></thead>
+    <tbody>
+      <tr><td>Windows</td><td>Download the installer from postgresql.org/download/windows (EDB). It includes pgAdmin and the SQL Shell (psql).</td></tr>
+      <tr><td>macOS</td><td><code>brew install postgresql@17</code>, then <code>brew services start postgresql@17</code>. Or use Postgres.app.</td></tr>
+      <tr><td>Ubuntu / Debian</td><td><code>sudo apt install postgresql</code>, then <code>sudo -u postgres psql</code></td></tr>
+      <tr><td>Docker</td><td><code>docker run --name pg -e POSTGRES_PASSWORD=pass -p 5432:5432 -d postgres:17</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Then create the database and load the Nimbu Mart script. Copy it with the button below, save it as <code>nimbu_mart.sql</code>, and run:</p>
+  <div class="code plain"><pre><code>createdb nimbu_mart
+psql -d nimbu_mart -f nimbu_mart.sql
+psql -d nimbu_mart</code></pre></div>
+  <p><button class="btn" id="copySeed" type="button">Copy the Nimbu Mart setup script</button> <span id="copyMsg" class="time" role="status"></span></p>
+</section>
+
+<section class="mod" id="select"><div class="mod-head"><span class="kicker">Stop 1 · Foundations</span><span class="time">2 hours</span><h1>Reading data with SELECT</h1></div><p>Every report at Nimbu Mart starts with <code>SELECT</code>. You tell PostgreSQL <strong>what</strong> you want; it works out <strong>how</strong> to fetch it.</p>
+<h2 id="select-pick-columns">Pick columns</h2>
+<div class="code" data-sql="1"><pre><code>SELECT * FROM products;</code></pre></div>
+<p><code>*</code> means every column. It is fine for exploring, but in real code list the columns you need: it is faster over the network and does not break when someone adds a column.</p>
+<div class="code" data-sql="1"><pre><code>SELECT name, price, stock
+FROM products;</code></pre></div>
+<p>Give a column a friendlier name with <code>AS</code>, and compute new columns on the fly:</p>
+<div class="code" data-sql="1"><pre><code>SELECT name        AS product,
+       price,
+       price * 1.05 AS price_with_5pct_tax
+FROM products;</code></pre></div>
+<h2 id="select-filter-rows-with-where">Filter rows with WHERE</h2>
+<div class="code" data-sql="1"><pre><code>SELECT name, price
+FROM products
+WHERE price &gt; 200;</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>=</code>, <code>&lt;&gt;</code> (or <code>!=</code>)</td>
+<td>equal, not equal</td>
+<td><code>status = 'DELIVERED'</code></td>
+</tr>
+<tr>
+<td><code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code></td>
+<td>comparisons</td>
+<td><code>price &gt;= 100</code></td>
+</tr>
+<tr>
+<td><code>AND</code>, <code>OR</code>, <code>NOT</code></td>
+<td>combine conditions</td>
+<td><code>price &gt; 100 AND stock &gt; 0</code></td>
+</tr>
+<tr>
+<td><code>IN (...)</code></td>
+<td>matches any value in a list</td>
+<td><code>city IN ('Pune', 'Mumbai')</code></td>
+</tr>
+<tr>
+<td><code>BETWEEN a AND b</code></td>
+<td>inclusive range</td>
+<td><code>price BETWEEN 50 AND 150</code></td>
+</tr>
+<tr>
+<td><code>LIKE</code> / <code>ILIKE</code></td>
+<td>text pattern (ILIKE ignores case)</td>
+<td><code>name ILIKE '%organic%'</code></td>
+</tr>
+<tr>
+<td><code>IS NULL</code> / <code>IS NOT NULL</code></td>
+<td>missing values</td>
+<td><code>city IS NULL</code></td>
+</tr>
+</tbody>
+</table>
+<p>Text values use <strong>single quotes</strong>. Double quotes are for column or table names.</p>
+<div class="code" data-sql="1"><pre><code>-- Vegetables (category 5) or Dairy (category 6) that cost less than 50
+SELECT name, category_id, price
+FROM products
+WHERE (category_id = 5 OR category_id = 6)
+  AND price &lt; 50;</code></pre></div>
+<aside class="callout warn"><b class="callout-label">Watch out</b><p><code>AND</code> is evaluated before <code>OR</code>. Without the brackets above, the query would mean "category 5, or (category 6 and price below 50)". When you mix <code>AND</code> and <code>OR</code>, always add brackets.</p></aside>
+<div class="code" data-sql="1"><pre><code>-- Same thing, shorter
+SELECT name, category_id, price
+FROM products
+WHERE category_id IN (5, 6) AND price &lt; 50;</code></pre></div>
+<h3>Patterns with LIKE</h3>
+<p><code>%</code> matches any run of characters, <code>_</code> matches exactly one.</p>
+<div class="code" data-sql="1"><pre><code>SELECT name FROM products WHERE name LIKE '%(1 kg)';     -- ends with "(1 kg)"</code></pre></div>
+<div class="code" data-sql="1"><pre><code>SELECT name FROM products WHERE name ILIKE 'organic%';   -- starts with organic, any case</code></pre></div>
+<h3>NULL means "unknown"</h3>
+<p>Two customers never told us their city. <code>NULL</code> is not a value, so <code>= NULL</code> never matches anything:</p>
+<div class="code" data-sql="1"><pre><code>SELECT name, city FROM customers WHERE city = NULL;   -- returns 0 rows!</code></pre></div>
+<div class="code" data-sql="1"><pre><code>SELECT name, city FROM customers WHERE city IS NULL;  -- correct</code></pre></div>
+<h2 id="select-sort-limit-and-remove-duplicates">Sort, limit and remove duplicates</h2>
+<div class="code" data-sql="1"><pre><code>SELECT name, price
+FROM products
+ORDER BY price DESC, name ASC   -- most expensive first; ties sorted by name
+LIMIT 5;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>SELECT DISTINCT city
+FROM customers
+ORDER BY city NULLS LAST;</code></pre></div>
+<p><code>OFFSET</code> skips rows, which is how simple pagination works: page 2 with 5 per page is <code>LIMIT 5 OFFSET 5</code>.</p>
+<div class="code" data-sql="1"><pre><code>SELECT product_id, name FROM products ORDER BY product_id LIMIT 5 OFFSET 5;</code></pre></div>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"Is <code>LIMIT</code> without <code>ORDER BY</code> safe?"</strong> No. Without <code>ORDER BY</code> the database may return rows in any order, and that order can change between runs. Always sort before you limit.</p>
+<p><strong>"Why is <code>OFFSET</code> slow for page 10,000?"</strong> The database still reads and throws away all skipped rows. Large apps use <em>keyset pagination</em> instead: <code>WHERE product_id &gt; :last_seen_id ORDER BY product_id LIMIT 20</code>.</p></aside>
+<h2 id="select-practice">Practice</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q1</span><div class="ptext">List products that cost less than ₹100 <strong>and</strong> are in stock, cheapest first.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, price, stock
+FROM products
+WHERE price &lt; 100 AND stock &gt; 0
+ORDER BY price;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q2</span><div class="ptext">Find customers from Pune or Mumbai who signed up in 2024.</div></div><details class="hint"><summary>Hint</summary><p>Dates compare like numbers. Use <code>BETWEEN '2024-01-01' AND '2024-12-31'</code>.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, city, signup_date
+FROM customers
+WHERE city IN ('Pune', 'Mumbai')
+  AND signup_date BETWEEN '2024-01-01' AND '2024-12-31';</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q3</span><div class="ptext">Which customers have not given their city?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT customer_id, name
+FROM customers
+WHERE city IS NULL;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q4</span><div class="ptext">Show the 3 most expensive <strong>active</strong> products.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, price
+FROM products
+WHERE is_active
+ORDER BY price DESC
+LIMIT 3;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q5</span><div class="ptext">List every distinct order status that exists in the orders table.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT DISTINCT status FROM orders ORDER BY status;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q6</span><div class="ptext">Find products that are out of stock <strong>or</strong> inactive, and products whose name mentions "organic" in any case. (Two separate queries.)</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, stock, is_active FROM products WHERE stock = 0 OR NOT is_active;</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>SELECT name FROM products WHERE name ILIKE '%organic%';</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="select" aria-pressed="false">Mark this stop as done</button><a class="next" href="#functions">Next stop: Functions &amp; CASE →</a></div></section>
+<section class="mod" id="functions"><div class="mod-head"><span class="kicker">Stop 2 · Foundations</span><span class="time">2 hours</span><h1>Functions, CASE and NULL handling</h1></div><p>Raw columns are rarely what a report needs. Functions reshape text, numbers and dates, and <code>CASE</code> adds if/else logic inside a query.</p>
+<h2 id="functions-text-functions">Text functions</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UPPER(s)</code>, <code>LOWER(s)</code></td>
+<td>change case</td>
+</tr>
+<tr>
+<td><code>LENGTH(s)</code></td>
+<td>number of characters</td>
+</tr>
+<tr>
+<td><code>s1 \|\| s2</code> or <code>CONCAT(s1, s2)</code></td>
+<td>join text (<code>CONCAT</code> treats NULL as empty)</td>
+</tr>
+<tr>
+<td><code>SUBSTRING(s FROM 1 FOR 5)</code></td>
+<td>part of a string</td>
+</tr>
+<tr>
+<td><code>SPLIT_PART(s, '@', 2)</code></td>
+<td>the 2nd piece after splitting on <code>@</code></td>
+</tr>
+<tr>
+<td><code>REPLACE(s, 'a', 'b')</code>, <code>TRIM(s)</code></td>
+<td>replace text, remove outer spaces</td>
+</tr>
+<tr>
+<td><code>POSITION('kg' IN s)</code></td>
+<td>where a substring starts (0 if absent)</td>
+</tr>
+</tbody>
+</table>
+<div class="code" data-sql="1"><pre><code>SELECT name,
+       UPPER(name)                 AS shout,
+       SPLIT_PART(name, ' ', 1)    AS first_name,
+       SPLIT_PART(email, '@', 2)   AS email_domain,
+       LENGTH(name)                AS name_length
+FROM customers
+LIMIT 5;</code></pre></div>
+<h2 id="functions-numbers">Numbers</h2>
+<div class="code" data-sql="1"><pre><code>SELECT 7 / 2       AS integer_division,   -- 3, not 3.5!
+       7 / 2.0     AS decimal_division,   -- 3.5
+       ROUND(10 / 3.0, 2) AS rounded,
+       CEIL(4.1)   AS ceil,
+       FLOOR(4.9)  AS floor;</code></pre></div>
+<aside class="callout warn"><b class="callout-label">Watch out</b><p>Dividing two integers drops the decimals. This is a classic bug in percentage queries. Multiply by <code>100.0</code> or cast with <code>::numeric</code> first.</p></aside>
+<h2 id="functions-dates-and-times">Dates and times</h2>
+<div class="code" data-sql="1"><pre><code>SELECT order_id,
+       order_date,
+       EXTRACT(MONTH FROM order_date)      AS month_number,
+       DATE_TRUNC('month', order_date)::date AS month_start,
+       TO_CHAR(order_date, 'Mon YYYY')     AS month_label,
+       order_date + INTERVAL '2 days'      AS promised_delivery,
+       DATE '2025-12-31' - order_date      AS days_ago
+FROM orders
+ORDER BY order_date
+LIMIT 5;</code></pre></div>
+<ul>
+<li><code>CURRENT_DATE</code> and <code>NOW()</code> give today and the current timestamp. The examples here use the fixed date <code>DATE '2025-12-31'</code> as "today" so the results never change.</li>
+<li>Subtracting two dates gives a whole number of days. <code>AGE()</code> gives years, months and days.</li>
+<li><code>DATE_TRUNC('month', ...)</code> is the standard way to group by month.</li>
+</ul>
+<h2 id="functions-handling-null-coalesce-and-nullif">Handling NULL: COALESCE and NULLIF</h2>
+<div class="code" data-sql="1"><pre><code>SELECT name,
+       COALESCE(city, 'Not given') AS city   -- first non-NULL value
+FROM customers
+WHERE customer_id IN (7, 8, 9);</code></pre></div>
+<p><code>NULLIF(a, b)</code> returns NULL when <code>a = b</code>. Its main use is avoiding division-by-zero errors: <code>x / NULLIF(y, 0)</code>.</p>
+<h2 id="functions-case-if-else-inside-a-query">CASE: if/else inside a query</h2>
+<div class="code" data-sql="1"><pre><code>SELECT name, price,
+       CASE
+         WHEN price &lt; 50  THEN 'Budget'
+         WHEN price &lt; 200 THEN 'Standard'
+         ELSE 'Premium'
+       END AS price_band
+FROM products
+ORDER BY price;</code></pre></div>
+<p><code>CASE</code> checks conditions top to bottom and stops at the first match. It works anywhere an expression is allowed, including <code>ORDER BY</code>:</p>
+<div class="code" data-sql="1"><pre><code>-- Custom sort: placed orders first, then shipped, then the rest
+SELECT order_id, status
+FROM orders
+ORDER BY CASE status WHEN 'PLACED' THEN 1 WHEN 'SHIPPED' THEN 2 ELSE 3 END,
+         order_id;</code></pre></div>
+<h2 id="functions-converting-types">Converting types</h2>
+<div class="code" data-sql="1"><pre><code>SELECT '2025-03-15'::date        AS a_date,
+       CAST('42' AS INTEGER)     AS a_number,
+       price::text || ' rupees'  AS price_text
+FROM products
+LIMIT 1;</code></pre></div>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"What does <code>COALESCE</code> do?"</strong> It returns the first argument that is not NULL. Use it to show a default instead of NULL.</p>
+<p><strong>"What is the difference between <code>CASE</code> and <code>COALESCE</code>?"</strong> <code>COALESCE(a, b)</code> is shorthand for <code>CASE WHEN a IS NOT NULL THEN a ELSE b END</code>.</p></aside>
+<h2 id="functions-practice">Practice</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q1</span><div class="ptext">For every customer, show the email domain (the part after <code>@</code>) and the name in capital letters.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT UPPER(name) AS name, SPLIT_PART(email, '@', 2) AS domain
+FROM customers;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q2</span><div class="ptext">List orders placed in March 2025.</div></div><details class="hint"><summary>Hint</summary><p>Use a range on <code>order_date</code>, or <code>EXTRACT</code>. A range can use an index; wrapping the column in a function usually cannot.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT order_id, order_date
+FROM orders
+WHERE order_date &gt;= '2025-03-01' AND order_date &lt; '2025-04-01'
+ORDER BY order_date;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q3</span><div class="ptext">How many days had each customer been signed up as of 31 Dec 2025? Show the longest-standing customers first.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, signup_date, DATE '2025-12-31' - signup_date AS days_as_customer
+FROM customers
+ORDER BY days_as_customer DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q4</span><div class="ptext">Label each product's stock as <code>Out of stock</code> (0), <code>Low</code> (under 50) or <code>OK</code>, and show the city of every customer with <code>Not given</code> instead of NULL. (Two queries.)</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, stock,
+       CASE WHEN stock = 0 THEN 'Out of stock'
+            WHEN stock &lt; 50 THEN 'Low'
+            ELSE 'OK' END AS stock_level
+FROM products
+ORDER BY stock;</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>SELECT name, COALESCE(city, 'Not given') AS city FROM customers;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q5</span><div class="ptext">Show each payment's amount, the payment hour, and whether it was made in the <code>Morning</code> (before 12), <code>Afternoon</code> (12–16) or <code>Evening</code>.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT payment_id, amount,
+       EXTRACT(HOUR FROM paid_at) AS hour,
+       CASE WHEN EXTRACT(HOUR FROM paid_at) &lt; 12 THEN 'Morning'
+            WHEN EXTRACT(HOUR FROM paid_at) &lt; 17 THEN 'Afternoon'
+            ELSE 'Evening' END AS time_of_day
+FROM payments
+ORDER BY paid_at;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="functions" aria-pressed="false">Mark this stop as done</button><a class="next" href="#aggregation">Next stop: GROUP BY →</a></div></section>
+<section class="mod" id="aggregation"><div class="mod-head"><span class="kicker">Stop 3 · Foundations</span><span class="time">3 hours</span><h1>Aggregation, GROUP BY and HAVING</h1></div><p>Management never asks for single rows. They ask "how many?", "how much?" and "which is the best?". Aggregate functions turn many rows into one number, and <code>GROUP BY</code> produces one number per group.</p>
+<h2 id="aggregation-aggregate-functions">Aggregate functions</h2>
+<div class="code" data-sql="1"><pre><code>SELECT COUNT(*)            AS products,
+       COUNT(DISTINCT category_id) AS categories_used,
+       MIN(price)          AS cheapest,
+       MAX(price)          AS dearest,
+       ROUND(AVG(price), 2) AS avg_price,
+       SUM(stock)          AS units_in_stock
+FROM products;</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Counts or uses NULLs?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(*)</code></td>
+<td>counts every row</td>
+</tr>
+<tr>
+<td><code>COUNT(column)</code></td>
+<td>skips rows where the column is NULL</td>
+</tr>
+<tr>
+<td><code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code></td>
+<td>ignore NULLs</td>
+</tr>
+</tbody>
+</table>
+<div class="code" data-sql="1"><pre><code>SELECT COUNT(*) AS all_customers, COUNT(city) AS with_city
+FROM customers;   -- 24 vs 22</code></pre></div>
+<h2 id="aggregation-group-by-one-row-per-group">GROUP BY: one row per group</h2>
+<div class="code" data-sql="1"><pre><code>SELECT status, COUNT(*) AS orders
+FROM orders
+GROUP BY status
+ORDER BY orders DESC;</code></pre></div>
+<p>The revenue of an order line is <code>quantity * unit_price</code>. Revenue per product:</p>
+<div class="code" data-sql="1"><pre><code>SELECT product_id,
+       SUM(quantity)              AS units_sold,
+       SUM(quantity * unit_price) AS revenue
+FROM order_items
+GROUP BY product_id
+ORDER BY revenue DESC
+LIMIT 5;</code></pre></div>
+<aside class="callout warn"><b class="callout-label">Watch out</b><p><strong>The GROUP BY rule:</strong> every column in <code>SELECT</code> must either be inside an aggregate function or listed in <code>GROUP BY</code>. <code>SELECT customer_id, order_date, COUNT(*) FROM orders GROUP BY customer_id</code> fails, because one customer has many order dates and PostgreSQL can't know which one to show.</p></aside>
+<p>Group by several columns, or by an expression:</p>
+<div class="code" data-sql="1"><pre><code>SELECT DATE_TRUNC('month', paid_at)::date AS month,
+       method,
+       COUNT(*)    AS payments,
+       SUM(amount) AS collected
+FROM payments
+GROUP BY 1, 2            -- 1 and 2 refer to the first two SELECT columns
+ORDER BY month, method;</code></pre></div>
+<h2 id="aggregation-having-filter-groups">HAVING: filter groups</h2>
+<p><code>WHERE</code> filters rows <strong>before</strong> grouping. <code>HAVING</code> filters groups <strong>after</strong> aggregation.</p>
+<div class="code" data-sql="1"><pre><code>-- Customers with more than 3 orders that were not cancelled
+SELECT customer_id, COUNT(*) AS orders
+FROM orders
+WHERE status &lt;&gt; 'CANCELLED'    -- row filter
+GROUP BY customer_id
+HAVING COUNT(*) &gt; 3            -- group filter
+ORDER BY orders DESC;</code></pre></div>
+<h3>The order a query actually runs in</h3>
+<ol>
+<li><code>FROM</code> and <code>JOIN</code>: collect the rows</li>
+<li><code>WHERE</code>: drop rows</li>
+<li><code>GROUP BY</code>: form groups</li>
+<li><code>HAVING</code>: drop groups</li>
+<li><code>SELECT</code>: compute the output columns</li>
+<li><code>DISTINCT</code></li>
+<li><code>ORDER BY</code></li>
+<li><code>LIMIT</code> / <code>OFFSET</code></li>
+</ol>
+<p>This explains two common errors: you can't use an aggregate in <code>WHERE</code> (groups don't exist yet), and you can't use a <code>SELECT</code> alias in <code>WHERE</code> (it hasn't been computed yet). You <em>can</em> use an alias in <code>ORDER BY</code>.</p>
+<h2 id="aggregation-conditional-aggregation">Conditional aggregation</h2>
+<p>Count different things in one pass with <code>FILTER</code> (PostgreSQL) or <code>CASE</code> (works everywhere):</p>
+<div class="code" data-sql="1"><pre><code>SELECT customer_id,
+       COUNT(*)                                     AS all_orders,
+       COUNT(*) FILTER (WHERE status = 'CANCELLED') AS cancelled,
+       SUM(CASE WHEN status = 'DELIVERED' THEN 1 ELSE 0 END) AS delivered
+FROM orders
+GROUP BY customer_id
+ORDER BY all_orders DESC
+LIMIT 6;</code></pre></div>
+<p>This pattern also builds pivot tables: one column per category, status or payment method.</p>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"WHERE vs HAVING?"</strong> <code>WHERE</code> filters individual rows before grouping and can't use aggregates. <code>HAVING</code> filters groups after aggregation. Put as much as possible in <code>WHERE</code>, because it shrinks the data early.</p>
+<p><strong>"COUNT(*) vs COUNT(column) vs COUNT(DISTINCT column)?"</strong> All rows; non-NULL values; unique non-NULL values.</p></aside>
+<h2 id="aggregation-practice">Practice</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q1</span><div class="ptext">How many customers does each city have? Include the customers without a city.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT COALESCE(city, 'Not given') AS city, COUNT(*) AS customers
+FROM customers
+GROUP BY city
+ORDER BY customers DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q2</span><div class="ptext">Which categories have an average product price above ₹150?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT category_id, ROUND(AVG(price), 2) AS avg_price
+FROM products
+GROUP BY category_id
+HAVING AVG(price) &gt; 150
+ORDER BY avg_price DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">For each payment method, show the number of payments, the total collected and its share of all money collected (as a percentage).</div></div><details class="hint"><summary>Hint</summary><p>The grand total is a subquery: <code>(SELECT SUM(amount) FROM payments)</code>.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT method,
+       COUNT(*) AS payments,
+       SUM(amount) AS collected,
+       ROUND(100.0 * SUM(amount) / (SELECT SUM(amount) FROM payments), 1) AS pct_of_total
+FROM payments
+GROUP BY method
+ORDER BY collected DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q4</span><div class="ptext">What is the total value of each order (items plus delivery fee)? Show the 5 biggest orders.</div></div><details class="hint"><summary>Hint</summary><p>Sum the items per order first; the delivery fee lives in <code>orders</code>. The next module (joins) makes this easier. For now, sum item value only.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT order_id, SUM(quantity * unit_price) AS items_value
+FROM order_items
+GROUP BY order_id
+ORDER BY items_value DESC
+LIMIT 5;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q5</span><div class="ptext">In which months of 2025 did Nimbu Mart collect more than ₹5,000 in payments?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT TO_CHAR(DATE_TRUNC('month', paid_at), 'YYYY-MM') AS month,
+       SUM(amount) AS collected
+FROM payments
+GROUP BY 1
+HAVING SUM(amount) &gt; 5000
+ORDER BY 1;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q6</span><div class="ptext">Products that appear in more than 8 different orders.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT product_id, COUNT(DISTINCT order_id) AS orders
+FROM order_items
+GROUP BY product_id
+HAVING COUNT(DISTINCT order_id) &gt; 8
+ORDER BY orders DESC;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="aggregation" aria-pressed="false">Mark this stop as done</button><a class="next" href="#joins">Next stop: Joins →</a></div></section>
+<section class="mod" id="joins"><div class="mod-head"><span class="kicker">Stop 4 · Combining data</span><span class="time">4 hours</span><h1>Joins: combining tables</h1></div><p>Nimbu Mart stores each fact once: customer details in <code>customers</code>, orders in <code>orders</code>, and what was bought in <code>order_items</code>. Joins put those pieces back together. This is the most tested topic in SQL interviews.</p>
+<h2 id="joins-inner-join-only-matching-rows">INNER JOIN: only matching rows</h2>
+<div class="code" data-sql="1"><pre><code>SELECT o.order_id, o.order_date, c.name, c.city
+FROM orders o
+JOIN customers c ON c.customer_id = o.customer_id   -- JOIN means INNER JOIN
+ORDER BY o.order_id
+LIMIT 5;</code></pre></div>
+<p><code>o</code> and <code>c</code> are table aliases. Use them whenever there is more than one table, and prefix every column with them, so a reader always knows where a column comes from.</p>
+<p>Joins chain. Here is every line of every order, with product names:</p>
+<div class="code" data-sql="1"><pre><code>SELECT o.order_id, c.name AS customer, p.name AS product,
+       oi.quantity, oi.unit_price, oi.quantity * oi.unit_price AS line_total
+FROM orders o
+JOIN customers   c  ON c.customer_id = o.customer_id
+JOIN order_items oi ON oi.order_id   = o.order_id
+JOIN products    p  ON p.product_id  = oi.product_id
+WHERE o.order_id = 1001;</code></pre></div>
+<h2 id="joins-the-join-types">The join types</h2>
+<table>
+<thead>
+<tr>
+<th>Join</th>
+<th>Keeps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INNER JOIN</code></td>
+<td>only rows that match on both sides</td>
+</tr>
+<tr>
+<td><code>LEFT JOIN</code></td>
+<td>every row from the left table; NULLs where there's no match on the right</td>
+</tr>
+<tr>
+<td><code>RIGHT JOIN</code></td>
+<td>every row from the right table (rarely used: swap the tables and use LEFT)</td>
+</tr>
+<tr>
+<td><code>FULL JOIN</code></td>
+<td>every row from both tables</td>
+</tr>
+<tr>
+<td><code>CROSS JOIN</code></td>
+<td>every combination: rows × rows</td>
+</tr>
+</tbody>
+</table>
+<h2 id="joins-left-join-keep-everything-on-the-left">LEFT JOIN: keep everything on the left</h2>
+<p>Number of orders for <strong>every</strong> customer, including those who never ordered:</p>
+<div class="code" data-sql="1"><pre><code>SELECT c.customer_id, c.name, COUNT(o.order_id) AS orders
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.customer_id, c.name
+ORDER BY orders, c.customer_id;</code></pre></div>
+<p>Note <code>COUNT(o.order_id)</code>, not <code>COUNT(*)</code>. For a customer with no orders the joined row has <code>order_id = NULL</code>, so <code>COUNT(*)</code> would wrongly say 1.</p>
+<h3>The anti-join: rows with no match</h3>
+<p>"Customers who never ordered" is LEFT JOIN plus <code>IS NULL</code> on the right side:</p>
+<div class="code" data-sql="1"><pre><code>SELECT c.customer_id, c.name
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.order_id IS NULL;</code></pre></div>
+<aside class="callout warn"><b class="callout-label">Watch out</b><p><strong>ON vs WHERE with LEFT JOIN.</strong> A condition on the right-hand table belongs in <code>ON</code>. If you put it in <code>WHERE</code>, rows with no match (where those columns are NULL) are thrown away, and your LEFT JOIN quietly becomes an INNER JOIN.</p></aside>
+<div class="code" data-sql="1"><pre><code>-- Every customer with their number of CANCELLED orders (0 if none)
+SELECT c.name, COUNT(o.order_id) AS cancelled_orders
+FROM customers c
+LEFT JOIN orders o
+       ON o.customer_id = c.customer_id
+      AND o.status = 'CANCELLED'        -- in ON: customers without cancellations stay
+GROUP BY c.name
+ORDER BY cancelled_orders DESC, c.name;</code></pre></div>
+<h2 id="joins-self-join-a-table-joined-to-itself">SELF JOIN: a table joined to itself</h2>
+<p><code>employees.manager_id</code> points to another employee. Join the table to itself with two aliases:</p>
+<div class="code" data-sql="1"><pre><code>SELECT e.name AS employee, e.role, m.name AS manager
+FROM employees e
+LEFT JOIN employees m ON m.employee_id = e.manager_id   -- LEFT keeps the CEO
+ORDER BY e.employee_id;</code></pre></div>
+<h2 id="joins-full-and-cross-joins">FULL and CROSS joins</h2>
+<div class="code" data-sql="1"><pre><code>-- Every category and its products; also categories with no products
+SELECT cat.name AS category, p.name AS product
+FROM categories cat
+FULL JOIN products p ON p.category_id = cat.category_id
+ORDER BY cat.category_id, p.product_id;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>-- Every city × payment method combination (useful as a report skeleton)
+SELECT c.city, m.method
+FROM (SELECT DISTINCT city FROM customers WHERE city IS NOT NULL) c
+CROSS JOIN (VALUES ('UPI'), ('CARD'), ('CASH'), ('WALLET')) AS m(method)
+ORDER BY 1, 2;</code></pre></div>
+<h2 id="joins-joining-then-aggregating">Joining then aggregating</h2>
+<p>Revenue per category, from delivered orders only:</p>
+<div class="code" data-sql="1"><pre><code>SELECT cat.name AS category,
+       SUM(oi.quantity * oi.unit_price) AS revenue
+FROM order_items oi
+JOIN orders     o   ON o.order_id = oi.order_id
+JOIN products   p   ON p.product_id = oi.product_id
+JOIN categories cat ON cat.category_id = p.category_id
+WHERE o.status = 'DELIVERED'
+GROUP BY cat.name
+ORDER BY revenue DESC;</code></pre></div>
+<aside class="callout warn"><b class="callout-label">Watch out</b><p><strong>Join fan-out.</strong> Joining a one-to-many table multiplies rows. If you join <code>orders</code> to <code>order_items</code> and then <code>SUM(o.delivery_fee)</code>, each fee is counted once per item line. Aggregate the "many" side in a subquery first, or sum each value at the right level.</p></aside>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"INNER vs LEFT JOIN?"</strong> INNER keeps only matching rows; LEFT keeps every left row and fills missing right-side columns with NULL.</p>
+<p><strong>"Why can a LEFT JOIN return more rows than the left table has?"</strong> When one left row matches several right rows, it appears once per match.</p>
+<p><strong>"How do you find records with no match?"</strong> Use LEFT JOIN … WHERE right.key IS NULL, or <code>NOT EXISTS</code> (next module).</p></aside>
+<h2 id="joins-practice">Practice</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q1</span><div class="ptext">Show every order with the customer's name and city, plus the order total (items + delivery fee), newest first.</div></div><details class="hint"><summary>Hint</summary><p>Sum the items per order in a subquery so the delivery fee is not counted many times.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT o.order_id, o.order_date, c.name, c.city,
+       t.items_value + o.delivery_fee AS order_total
+FROM orders o
+JOIN customers c ON c.customer_id = o.customer_id
+JOIN (SELECT order_id, SUM(quantity * unit_price) AS items_value
+      FROM order_items GROUP BY order_id) t ON t.order_id = o.order_id
+ORDER BY o.order_date DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q2</span><div class="ptext">Which products have never been ordered?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT p.product_id, p.name
+FROM products p
+LEFT JOIN order_items oi ON oi.product_id = p.product_id
+WHERE oi.product_id IS NULL;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">Find employees who earn more than their manager.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT e.name, e.salary, m.name AS manager, m.salary AS manager_salary
+FROM employees e
+JOIN employees m ON m.employee_id = e.manager_id
+WHERE e.salary &gt; m.salary;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q4</span><div class="ptext">List each customer who was referred, with the name of the customer who referred them.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT c.name AS customer, r.name AS referred_by
+FROM customers c
+JOIN customers r ON r.customer_id = c.referred_by
+ORDER BY c.customer_id;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q5</span><div class="ptext">For each city, how many distinct customers placed at least one order, and how much did they spend on items?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT COALESCE(c.city, 'Not given') AS city,
+       COUNT(DISTINCT c.customer_id) AS buying_customers,
+       SUM(oi.quantity * oi.unit_price) AS items_spend
+FROM customers c
+JOIN orders o       ON o.customer_id = c.customer_id
+JOIN order_items oi ON oi.order_id = o.order_id
+WHERE o.status &lt;&gt; 'CANCELLED'
+GROUP BY c.city
+ORDER BY items_spend DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q6</span><div class="ptext">List each employee with their manager's manager (their "skip-level" manager).</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT e.name AS employee, m.name AS manager, mm.name AS skip_level_manager
+FROM employees e
+LEFT JOIN employees m  ON m.employee_id  = e.manager_id
+LEFT JOIN employees mm ON mm.employee_id = m.manager_id
+ORDER BY e.employee_id;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="joins" aria-pressed="false">Mark this stop as done</button><a class="next" href="#subqueries">Next stop: Subqueries →</a></div></section>
+<section class="mod" id="subqueries"><div class="mod-head"><span class="kicker">Stop 5 · Combining data</span><span class="time">3 hours</span><h1>Subqueries, EXISTS and set operations</h1></div><p>A subquery is a query inside another query. It lets you answer two-step questions, such as "which products cost more than the <strong>average</strong> price?", in one statement.</p>
+<h2 id="subqueries-scalar-subquery-returns-one-value">Scalar subquery: returns one value</h2>
+<div class="code" data-sql="1"><pre><code>SELECT name, price
+FROM products
+WHERE price &gt; (SELECT AVG(price) FROM products)
+ORDER BY price DESC;</code></pre></div>
+<h2 id="subqueries-subquery-returning-a-list-in">Subquery returning a list: IN</h2>
+<div class="code" data-sql="1"><pre><code>-- Customers who have paid with WALLET at least once
+SELECT name
+FROM customers
+WHERE customer_id IN (
+  SELECT o.customer_id
+  FROM orders o
+  JOIN payments pay ON pay.order_id = o.order_id
+  WHERE pay.method = 'WALLET'
+);</code></pre></div>
+<h2 id="subqueries-correlated-subquery-and-exists">Correlated subquery and EXISTS</h2>
+<p>A <strong>correlated</strong> subquery refers to the outer row, so it conceptually runs once per outer row. <code>EXISTS</code> asks "is there at least one matching row?" and stops at the first one.</p>
+<div class="code" data-sql="1"><pre><code>-- Customers who have at least one cancelled order
+SELECT c.name
+FROM customers c
+WHERE EXISTS (
+  SELECT 1 FROM orders o
+  WHERE o.customer_id = c.customer_id    -- refers to the outer query
+    AND o.status = 'CANCELLED'
+);</code></pre></div>
+<div class="code" data-sql="1"><pre><code>-- The most expensive product in each category (correlated subquery)
+SELECT p.category_id, p.name, p.price
+FROM products p
+WHERE p.price = (SELECT MAX(p2.price) FROM products p2
+                 WHERE p2.category_id = p.category_id)
+ORDER BY p.category_id;</code></pre></div>
+<h3>The NOT IN trap</h3>
+<p>Which customers have <strong>never referred anyone</strong>? Try <code>NOT IN</code>:</p>
+<div class="code" data-sql="1"><pre><code>SELECT name FROM customers
+WHERE customer_id NOT IN (SELECT referred_by FROM customers);   -- 0 rows?!</code></pre></div>
+<p><code>referred_by</code> contains NULLs. <code>x NOT IN (1, 2, NULL)</code> means <code>x &lt;&gt; 1 AND x &lt;&gt; 2 AND x &lt;&gt; NULL</code>, and the last comparison is unknown, so no row ever qualifies. <code>NOT EXISTS</code> handles NULLs correctly:</p>
+<div class="code" data-sql="1"><pre><code>SELECT c.name FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM customers r WHERE r.referred_by = c.customer_id)
+ORDER BY c.name;</code></pre></div>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"IN vs EXISTS?"</strong> <code>IN</code> compares against a list of values; <code>EXISTS</code> checks whether a correlated subquery returns any row. For "not in" logic, prefer <code>NOT EXISTS</code>, because <code>NOT IN</code> returns nothing if the list contains a NULL. PostgreSQL's planner often runs <code>IN</code>/<code>EXISTS</code> as the same efficient semi-join.</p></aside>
+<h2 id="subqueries-subquery-in-from-derived-table">Subquery in FROM (derived table)</h2>
+<p>Treat a query's result as a table. Here is the average number of items per order:</p>
+<div class="code" data-sql="1"><pre><code>SELECT ROUND(AVG(items), 2) AS avg_items_per_order
+FROM (
+  SELECT order_id, SUM(quantity) AS items
+  FROM order_items
+  GROUP BY order_id
+) per_order;</code></pre></div>
+<h2 id="subqueries-subquery-in-select">Subquery in SELECT</h2>
+<div class="code" data-sql="1"><pre><code>SELECT c.name,
+       (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.customer_id) AS orders
+FROM customers c
+ORDER BY orders DESC
+LIMIT 5;</code></pre></div>
+<h2 id="subqueries-set-operations-stacking-results">Set operations: stacking results</h2>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNION</code></td>
+<td>rows from both queries, duplicates removed</td>
+</tr>
+<tr>
+<td><code>UNION ALL</code></td>
+<td>rows from both, duplicates kept (faster)</td>
+</tr>
+<tr>
+<td><code>INTERSECT</code></td>
+<td>rows in both</td>
+</tr>
+<tr>
+<td><code>EXCEPT</code></td>
+<td>rows in the first but not the second</td>
+</tr>
+</tbody>
+</table>
+<p>Both queries need the same number of columns with compatible types.</p>
+<div class="code" data-sql="1"><pre><code>-- Customers who bought BOTH Alphonso Mango (1) and Toned Milk (9)
+SELECT o.customer_id FROM orders o JOIN order_items oi USING (order_id) WHERE oi.product_id = 1
+INTERSECT
+SELECT o.customer_id FROM orders o JOIN order_items oi USING (order_id) WHERE oi.product_id = 9
+ORDER BY 1;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>-- Everyone Nimbu Mart could email: customers and staff, with a type label
+SELECT name, 'customer' AS type FROM customers
+UNION ALL
+SELECT name, 'employee' FROM employees
+ORDER BY type, name;</code></pre></div>
+<h2 id="subqueries-practice">Practice</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q1</span><div class="ptext">Find the second-highest salary at Nimbu Mart using a subquery (no window functions).</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT MAX(salary) AS second_highest
+FROM employees
+WHERE salary &lt; (SELECT MAX(salary) FROM employees);</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext">List employees who earn more than the average salary of their own department.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT e.name, e.department, e.salary
+FROM employees e
+WHERE e.salary &gt; (SELECT AVG(e2.salary) FROM employees e2
+                  WHERE e2.department = e.department)
+ORDER BY e.department;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">Customers who ordered in January 2025 but never ordered again afterwards.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT DISTINCT c.customer_id, c.name
+FROM customers c
+JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.order_date &gt;= '2025-01-01' AND o.order_date &lt; '2025-02-01'
+  AND NOT EXISTS (SELECT 1 FROM orders o2
+                  WHERE o2.customer_id = c.customer_id
+                    AND o2.order_date &gt;= '2025-02-01');</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q4</span><div class="ptext">Using <code>EXCEPT</code>, list products that are in stock but have never been sold.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT product_id FROM products WHERE stock &gt; 0
+EXCEPT
+SELECT product_id FROM order_items;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q5</span><div class="ptext">Show each order whose items value is greater than the average items value of all orders.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT order_id, SUM(quantity * unit_price) AS items_value
+FROM order_items
+GROUP BY order_id
+HAVING SUM(quantity * unit_price) &gt; (
+  SELECT AVG(v) FROM (SELECT SUM(quantity * unit_price) AS v
+                      FROM order_items GROUP BY order_id) t
+)
+ORDER BY items_value DESC;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="subqueries" aria-pressed="false">Mark this stop as done</button><a class="next" href="#ctes">Next stop: CTEs →</a></div></section>
+<section class="mod" id="ctes"><div class="mod-head"><span class="kicker">Stop 6 · Combining data</span><span class="time">2 hours</span><h1>CTEs and recursive queries</h1></div><p>A CTE (Common Table Expression) is a named, temporary result you define with <code>WITH</code> and use in the query below it. It turns a nested puzzle into readable steps, and interviewers notice clean CTEs.</p>
+<h2 id="ctes-a-basic-cte">A basic CTE</h2>
+<div class="code" data-sql="1"><pre><code>WITH order_totals AS (
+  SELECT order_id, SUM(quantity * unit_price) AS items_value
+  FROM order_items
+  GROUP BY order_id
+)
+SELECT o.order_id, o.customer_id, t.items_value + o.delivery_fee AS total
+FROM orders o
+JOIN order_totals t ON t.order_id = o.order_id
+WHERE o.status &lt;&gt; 'CANCELLED'
+ORDER BY total DESC
+LIMIT 5;</code></pre></div>
+<h2 id="ctes-chaining-several-ctes">Chaining several CTEs</h2>
+<p>Each CTE can use the ones defined before it. Here is the question "which customers spend more than the average customer?":</p>
+<div class="code" data-sql="1"><pre><code>WITH order_totals AS (
+  SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) + MAX(o.delivery_fee) AS total
+  FROM order_items oi
+  JOIN orders o ON o.order_id = oi.order_id
+  WHERE o.status &lt;&gt; 'CANCELLED'
+  GROUP BY oi.order_id
+),
+customer_spend AS (
+  SELECT o.customer_id, SUM(t.total) AS spend
+  FROM orders o
+  JOIN order_totals t ON t.order_id = o.order_id
+  GROUP BY o.customer_id
+)
+SELECT c.name, cs.spend
+FROM customer_spend cs
+JOIN customers c ON c.customer_id = cs.customer_id
+WHERE cs.spend &gt; (SELECT AVG(spend) FROM customer_spend)
+ORDER BY cs.spend DESC;</code></pre></div>
+<aside class="callout note"><b class="callout-label">Good to know</b><p><strong>CTE or subquery?</strong> They usually produce the same plan. Use a CTE when a step has a meaningful name or is used more than once. Since PostgreSQL 12, simple CTEs are inlined into the main query, so they are not slower.</p></aside>
+<h2 id="ctes-recursive-ctes-walking-a-tree">Recursive CTEs: walking a tree</h2>
+<p>Categories form a tree: <code>Fresh Food → Fruits → Organic Fruits</code>. A recursive CTE has an <strong>anchor</strong> (the starting rows) and a <strong>recursive part</strong> that joins back to the CTE itself, repeating until no new rows appear.</p>
+<div class="code" data-sql="1"><pre><code>WITH RECURSIVE tree AS (
+  -- anchor: top-level categories
+  SELECT category_id, name, parent_id, 1 AS depth, name::text AS path
+  FROM categories
+  WHERE parent_id IS NULL
+  UNION ALL
+  -- recursive part: children of rows already found
+  SELECT c.category_id, c.name, c.parent_id, t.depth + 1, t.path || ' &gt; ' || c.name
+  FROM categories c
+  JOIN tree t ON c.parent_id = t.category_id
+)
+SELECT path, depth FROM tree ORDER BY path;</code></pre></div>
+<p>The same pattern walks the org chart:</p>
+<div class="code" data-sql="1"><pre><code>WITH RECURSIVE org AS (
+  SELECT employee_id, name, manager_id, 0 AS level
+  FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.employee_id, e.name, e.manager_id, org.level + 1
+  FROM employees e JOIN org ON e.manager_id = org.employee_id
+)
+SELECT REPEAT('    ', level) || name AS org_chart, level
+FROM org
+ORDER BY level, name;</code></pre></div>
+<h2 id="ctes-filling-gaps-with-generate-series">Filling gaps with generate_series</h2>
+<p>Reports must show months with <strong>zero</strong> sales too. <code>GROUP BY</code> alone can't invent missing months, so generate a calendar and LEFT JOIN the data to it:</p>
+<div class="code" data-sql="1"><pre><code>WITH months AS (
+  SELECT generate_series('2025-01-01'::date, '2025-12-01'::date, INTERVAL '1 month')::date AS month
+)
+SELECT m.month, COUNT(o.order_id) AS orders
+FROM months m
+LEFT JOIN orders o ON DATE_TRUNC('month', o.order_date) = m.month
+GROUP BY m.month
+ORDER BY m.month;</code></pre></div>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p>Recursive CTEs are the standard answer to "print the reporting chain", "find all sub-categories" and "how deep is this hierarchy?". <code>generate_series</code> plus a LEFT JOIN is the standard answer to "include days or months with no data".</p></aside>
+<h2 id="ctes-practice">Practice</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q1</span><div class="ptext">Show the full reporting chain from Tanvi Shah (employee 15) up to the CEO.</div></div><details class="hint"><summary>Hint</summary><p>Start the anchor at Tanvi and walk <strong>upwards</strong> by joining on <code>e.employee_id = chain.manager_id</code>.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH RECURSIVE chain AS (
+  SELECT employee_id, name, role, manager_id, 0 AS step
+  FROM employees WHERE employee_id = 15
+  UNION ALL
+  SELECT e.employee_id, e.name, e.role, e.manager_id, chain.step + 1
+  FROM employees e JOIN chain ON e.employee_id = chain.manager_id
+)
+SELECT step, name, role FROM chain ORDER BY step;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext">For every day in January 2025, show the number of orders, including days with none.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT d::date AS day, COUNT(o.order_id) AS orders
+FROM generate_series('2025-01-01'::date, '2025-01-31'::date, INTERVAL '1 day') AS d
+LEFT JOIN orders o ON o.order_date = d::date
+GROUP BY d
+ORDER BY d;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">Using CTEs, find each customer's total number of items bought and label them <code>Heavy</code> (20+ items), <code>Regular</code> (8–19) or <code>Light</code>.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH items AS (
+  SELECT o.customer_id, SUM(oi.quantity) AS units
+  FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
+  WHERE o.status &lt;&gt; 'CANCELLED'
+  GROUP BY o.customer_id
+)
+SELECT c.name, i.units,
+       CASE WHEN i.units &gt;= 20 THEN 'Heavy'
+            WHEN i.units &gt;= 8  THEN 'Regular'
+            ELSE 'Light' END AS segment
+FROM items i JOIN customers c ON c.customer_id = i.customer_id
+ORDER BY i.units DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q4</span><div class="ptext">Count how many products sit under each <strong>top-level</strong> category, including products in sub-categories (for example, Organic Fruits counts towards Fresh Food).</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH RECURSIVE tree AS (
+  SELECT category_id, category_id AS root_id FROM categories WHERE parent_id IS NULL
+  UNION ALL
+  SELECT c.category_id, t.root_id
+  FROM categories c JOIN tree t ON c.parent_id = t.category_id
+)
+SELECT r.name AS top_category, COUNT(p.product_id) AS products
+FROM tree t
+JOIN categories r ON r.category_id = t.root_id
+LEFT JOIN products p ON p.category_id = t.category_id
+GROUP BY r.name
+ORDER BY products DESC;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="ctes" aria-pressed="false">Mark this stop as done</button><a class="next" href="#windows">Next stop: Window functions →</a></div></section>
+<section class="mod" id="windows"><div class="mod-head"><span class="kicker">Stop 7 · Analytics</span><span class="time">4 hours</span><h1>Window functions</h1></div><p>Window functions calculate across a set of related rows <strong>without collapsing them</strong> the way <code>GROUP BY</code> does. Rankings, running totals and "compared with the previous row" all use them. They separate average candidates from strong ones in SQL rounds.</p>
+<h2 id="windows-the-shape-of-a-window-function">The shape of a window function</h2>
+<div class="code plain"><pre><code>function_name(...) OVER (
+  PARTITION BY ...   -- optional: restart the calculation for each group
+  ORDER BY ...       -- optional: the order inside each group
+  ROWS BETWEEN ...   -- optional: which neighbouring rows to include (the frame)
+)</code></pre></div>
+<p>Compare <code>GROUP BY</code> (one row per department) with a window (every employee keeps their row):</p>
+<div class="code" data-sql="1"><pre><code>SELECT name, department, salary,
+       ROUND(AVG(salary) OVER (PARTITION BY department), 0) AS dept_avg,
+       salary - ROUND(AVG(salary) OVER (PARTITION BY department), 0) AS diff_from_avg
+FROM employees
+ORDER BY department, salary DESC;</code></pre></div>
+<h2 id="windows-ranking-row-number-rank-dense-rank">Ranking: ROW_NUMBER, RANK, DENSE_RANK</h2>
+<p>Salaries at Nimbu Mart contain ties on purpose. Watch how each function treats them:</p>
+<div class="code" data-sql="1"><pre><code>SELECT name, salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_number,
+       RANK()       OVER (ORDER BY salary DESC) AS rank,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_rank
+FROM employees
+ORDER BY salary DESC;</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Ties</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROW_NUMBER()</code></td>
+<td>always unique, ties broken arbitrarily</td>
+<td>1, 2, 3, 4</td>
+</tr>
+<tr>
+<td><code>RANK()</code></td>
+<td>ties share a rank, then a gap</td>
+<td>1, 2, 2, 4</td>
+</tr>
+<tr>
+<td><code>DENSE_RANK()</code></td>
+<td>ties share a rank, no gap</td>
+<td>1, 2, 2, 3</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Nth highest salary:</strong> <code>DENSE_RANK</code> is the safe choice because ties don't skip numbers.</p>
+<div class="code" data-sql="1"><pre><code>SELECT DISTINCT salary
+FROM (SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS r FROM employees) t
+WHERE r = 3;</code></pre></div>
+<h2 id="windows-top-n-per-group">Top N per group</h2>
+<p>This is the single most common window function question. Here are the 2 highest-paid people in each department:</p>
+<div class="code" data-sql="1"><pre><code>SELECT department, name, salary
+FROM (
+  SELECT department, name, salary,
+         DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS r
+  FROM employees
+) ranked
+WHERE r &lt;= 2
+ORDER BY department, salary DESC;</code></pre></div>
+<p>You can't use a window function in <code>WHERE</code> (it is computed after <code>WHERE</code>), so rank in a subquery or CTE, then filter outside.</p>
+<h2 id="windows-lag-and-lead-compare-with-neighbouring-rows">LAG and LEAD: compare with neighbouring rows</h2>
+<div class="code" data-sql="1"><pre><code>-- Days between each customer's consecutive orders
+SELECT customer_id, order_id, order_date,
+       LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS previous_order,
+       order_date - LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS gap_days
+FROM orders
+WHERE customer_id IN (1, 2)
+ORDER BY customer_id, order_date;</code></pre></div>
+<p>Month-over-month growth:</p>
+<div class="code" data-sql="1"><pre><code>WITH monthly AS (
+  SELECT DATE_TRUNC('month', paid_at)::date AS month, SUM(amount) AS revenue
+  FROM payments
+  GROUP BY 1
+)
+SELECT month, revenue,
+       LAG(revenue) OVER (ORDER BY month) AS last_month,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / LAG(revenue) OVER (ORDER BY month), 1) AS growth_pct
+FROM monthly
+ORDER BY month;</code></pre></div>
+<h2 id="windows-running-totals-and-moving-averages">Running totals and moving averages</h2>
+<p>With <code>ORDER BY</code> inside <code>OVER</code>, <code>SUM</code> becomes a running total:</p>
+<div class="code" data-sql="1"><pre><code>SELECT paid_at::date AS day, amount,
+       SUM(amount) OVER (ORDER BY paid_at)                                  AS running_total,
+       ROUND(AVG(amount) OVER (ORDER BY paid_at ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS moving_avg_3
+FROM payments
+ORDER BY paid_at
+LIMIT 10;</code></pre></div>
+<aside class="callout note"><b class="callout-label">Good to know</b><p><strong>The default frame trap.</strong> With <code>ORDER BY</code> and no frame, the default is <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>, which treats rows with the <strong>same</strong> sort value as one step. If two rows tie, both show the same running total. Write <code>ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> when you need strictly row-by-row totals.</p></aside>
+<h2 id="windows-share-of-total-first-and-last-values-buckets">Share of total, first and last values, buckets</h2>
+<div class="code" data-sql="1"><pre><code>SELECT name, department, salary,
+       ROUND(100.0 * salary / SUM(salary) OVER (PARTITION BY department), 1) AS pct_of_dept_payroll,
+       FIRST_VALUE(name) OVER (PARTITION BY department ORDER BY hire_date)  AS first_hire_in_dept,
+       NTILE(4) OVER (ORDER BY salary DESC)                                  AS salary_quartile
+FROM employees
+ORDER BY department, salary DESC;</code></pre></div>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"Difference between ROW_NUMBER, RANK and DENSE_RANK?"</strong> Explain it with a tie, as in the table above.</p>
+<p><strong>"GROUP BY vs window function?"</strong> <code>GROUP BY</code> returns one row per group. A window function keeps every row and adds the group-level value next to it.</p>
+<p><strong>"Why can't I filter on a window function in WHERE?"</strong> Window functions are computed after <code>WHERE</code> and <code>GROUP BY</code>. Wrap the query in a subquery or CTE and filter outside.</p></aside>
+<h2 id="windows-practice">Practice</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q1</span><div class="ptext">Find the highest-paid employee(s) in each department. If two people tie, show both.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT department, name, salary
+FROM (SELECT department, name, salary,
+             RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS r
+      FROM employees) t
+WHERE r = 1
+ORDER BY department;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext">Show each customer's first ever order (order id and date).</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT customer_id, order_id, order_date
+FROM (SELECT customer_id, order_id, order_date,
+             ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS rn
+      FROM orders) t
+WHERE rn = 1
+ORDER BY customer_id;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">Number each customer's orders 1, 2, 3 … in date order, and show the running total of items value for that customer.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH totals AS (
+  SELECT o.customer_id, o.order_id, o.order_date, SUM(oi.quantity * oi.unit_price) AS value
+  FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
+  GROUP BY o.customer_id, o.order_id, o.order_date
+)
+SELECT customer_id, order_id, order_date, value,
+       ROW_NUMBER() OVER w AS order_number,
+       SUM(value) OVER (w ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_value
+FROM totals
+WINDOW w AS (PARTITION BY customer_id ORDER BY order_date, order_id)
+ORDER BY customer_id, order_number;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q4</span><div class="ptext">Find the top 2 best-selling products (by units) in each category.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH sales AS (
+  SELECT p.category_id, p.name, SUM(oi.quantity) AS units
+  FROM order_items oi JOIN products p ON p.product_id = oi.product_id
+  GROUP BY p.category_id, p.name
+)
+SELECT category_id, name, units
+FROM (SELECT *, DENSE_RANK() OVER (PARTITION BY category_id ORDER BY units DESC) AS r
+      FROM sales) t
+WHERE r &lt;= 2
+ORDER BY category_id, units DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q5</span><div class="ptext">For each employee, show the salary of the next person hired in the same department (or NULL).</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT department, name, hire_date, salary,
+       LEAD(salary) OVER (PARTITION BY department ORDER BY hire_date) AS next_hire_salary
+FROM employees
+ORDER BY department, hire_date;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="windows" aria-pressed="false">Mark this stop as done</button><a class="next" href="#changing-data">Next stop: DDL &amp; DML →</a></div></section>
+<section class="mod" id="changing-data"><div class="mod-head"><span class="kicker">Stop 8 · Building</span><span class="time">3 hours</span><h1>Creating tables and changing data</h1></div><p>So far we have only read data. Now we create tables and insert, update and delete rows. The examples on this page change the playground database. Use <strong>Reset data</strong> in the playground bar to start fresh at any time.</p>
+<h2 id="changing-data-the-command-families">The command families</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Commands</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDL (definition)</td>
+<td><code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>TRUNCATE</code></td>
+<td>define structure</td>
+</tr>
+<tr>
+<td>DML (manipulation)</td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>MERGE</code></td>
+<td>change rows</td>
+</tr>
+<tr>
+<td>DQL (query)</td>
+<td><code>SELECT</code></td>
+<td>read rows</td>
+</tr>
+<tr>
+<td>DCL (control)</td>
+<td><code>GRANT</code>, <code>REVOKE</code></td>
+<td>permissions</td>
+</tr>
+<tr>
+<td>TCL (transactions)</td>
+<td><code>BEGIN</code>, <code>COMMIT</code>, <code>ROLLBACK</code>, <code>SAVEPOINT</code></td>
+<td>group changes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="changing-data-create-table-with-constraints">CREATE TABLE with constraints</h2>
+<p>Nimbu Mart is launching coupons:</p>
+<div class="code" data-sql="1"><pre><code>CREATE TABLE coupons (
+  coupon_id    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  code         TEXT NOT NULL UNIQUE,
+  discount_pct INT  NOT NULL CHECK (discount_pct BETWEEN 1 AND 50),
+  min_order    NUMERIC(8,2) NOT NULL DEFAULT 0,
+  valid_until  DATE NOT NULL,
+  created_for  INT REFERENCES customers(customer_id)   -- NULL = everyone
+);</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Constraint</th>
+<th>Guarantees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PRIMARY KEY</code></td>
+<td>unique and not NULL; identifies the row</td>
+</tr>
+<tr>
+<td><code>NOT NULL</code></td>
+<td>a value is required</td>
+</tr>
+<tr>
+<td><code>UNIQUE</code></td>
+<td>no two rows share the value</td>
+</tr>
+<tr>
+<td><code>CHECK (...)</code></td>
+<td>a rule every row must satisfy</td>
+</tr>
+<tr>
+<td><code>REFERENCES</code> (foreign key)</td>
+<td>the value must exist in the other table</td>
+</tr>
+<tr>
+<td><code>DEFAULT</code></td>
+<td>the value used when none is given</td>
+</tr>
+</tbody>
+</table>
+<p><code>GENERATED ALWAYS AS IDENTITY</code> is the modern replacement for <code>SERIAL</code>: PostgreSQL assigns 1, 2, 3 … automatically.</p>
+<h2 id="changing-data-insert">INSERT</h2>
+<div class="code" data-sql="1"><pre><code>INSERT INTO coupons (code, discount_pct, min_order, valid_until)
+VALUES ('WELCOME10', 10, 0,   '2026-03-31'),
+       ('MANGO20',   20, 500, '2026-05-31')
+RETURNING coupon_id, code;   -- RETURNING shows what was inserted</code></pre></div>
+<p>Constraints reject bad data:</p>
+<div class="code" data-sql="1" data-error="1"><pre><code>INSERT INTO coupons (code, discount_pct, valid_until)
+VALUES ('CRAZY90', 90, '2026-01-01');   -- fails the CHECK constraint</code></pre></div>
+<p>Insert rows produced by a query:</p>
+<div class="code" data-sql="1"><pre><code>-- A personal coupon for every customer with 5+ orders
+INSERT INTO coupons (code, discount_pct, valid_until, created_for)
+SELECT 'LOYAL-' || customer_id, 15, '2026-06-30', customer_id
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) &gt;= 5
+RETURNING code, created_for;</code></pre></div>
+<h2 id="changing-data-update">UPDATE</h2>
+<div class="code" data-sql="1"><pre><code>-- Restock coconut water
+UPDATE products
+SET stock = stock + 100
+WHERE product_id = 19
+RETURNING product_id, name, stock;</code></pre></div>
+<aside class="callout warn"><b class="callout-label">Watch out</b><p>An <code>UPDATE</code> or <code>DELETE</code> without <code>WHERE</code> changes <strong>every row</strong>. In production, write the <code>WHERE</code> first, run it as a <code>SELECT</code> to see which rows match, then change <code>SELECT</code> to <code>UPDATE</code>. Better still, do it inside a transaction so you can <code>ROLLBACK</code> (module 11).</p></aside>
+<p>Update using values from another table (<code>UPDATE … FROM</code>):</p>
+<div class="code" data-sql="1"><pre><code>-- 5% price rise for everything in the Beverages category
+UPDATE products p
+SET price = ROUND(p.price * 1.05, 2)
+FROM categories c
+WHERE c.category_id = p.category_id
+  AND c.name = 'Beverages'
+RETURNING p.name, p.price;</code></pre></div>
+<h2 id="changing-data-delete-truncate-and-drop">DELETE, TRUNCATE and DROP</h2>
+<div class="code" data-sql="1"><pre><code>DELETE FROM coupons WHERE valid_until &lt; '2026-04-01' RETURNING code;</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Removes</th>
+<th>Speed</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DELETE FROM t WHERE ...</code></td>
+<td>chosen rows</td>
+<td>row by row</td>
+<td>fires triggers; can be rolled back</td>
+</tr>
+<tr>
+<td><code>TRUNCATE t</code></td>
+<td>all rows, keeps the table</td>
+<td>very fast</td>
+<td>no WHERE; in PostgreSQL it can be rolled back inside a transaction</td>
+</tr>
+<tr>
+<td><code>DROP TABLE t</code></td>
+<td>the table itself</td>
+<td>fast</td>
+<td>structure and data are gone</td>
+</tr>
+</tbody>
+</table>
+<h2 id="changing-data-upsert-insert-on-conflict">UPSERT: INSERT … ON CONFLICT</h2>
+<p>Insert a row, or update it if the key already exists. This is used everywhere, for example to sync stock from a supplier feed:</p>
+<div class="code" data-sql="1"><pre><code>INSERT INTO products (product_id, name, category_id, price, stock)
+VALUES (19, 'Coconut Water', 9, 50, 40),          -- exists: update stock
+       (24, 'Jaggery Powder (500 g)', 7, 85, 60)  -- new: insert
+ON CONFLICT (product_id)
+DO UPDATE SET stock = products.stock + EXCLUDED.stock   -- EXCLUDED = the row we tried to insert
+RETURNING product_id, name, stock;</code></pre></div>
+<h2 id="changing-data-alter-table">ALTER TABLE</h2>
+<div class="code" data-sql="1"><pre><code>ALTER TABLE coupons ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>ALTER TABLE coupons RENAME COLUMN min_order TO min_order_value;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>ALTER TABLE customers ADD CONSTRAINT email_has_at CHECK (email LIKE '%@%');</code></pre></div>
+<h2 id="changing-data-views-saved-queries">Views: saved queries</h2>
+<div class="code" data-sql="1"><pre><code>CREATE VIEW order_summary AS
+SELECT o.order_id, o.order_date, o.status, c.name AS customer,
+       SUM(oi.quantity * oi.unit_price) + o.delivery_fee AS total
+FROM orders o
+JOIN customers c    ON c.customer_id = o.customer_id
+JOIN order_items oi ON oi.order_id   = o.order_id
+GROUP BY o.order_id, c.name;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>SELECT * FROM order_summary WHERE status = 'DELIVERED' ORDER BY total DESC LIMIT 5;</code></pre></div>
+<p>A view stores the query, not the data, so it always shows current rows. A <strong>materialized view</strong> (<code>CREATE MATERIALIZED VIEW</code>) stores the result and is refreshed with <code>REFRESH MATERIALIZED VIEW</code>. That makes heavy reports fast, at the cost of slightly stale data.</p>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"DELETE vs TRUNCATE vs DROP?"</strong> See the table above. Mention that <code>DELETE</code> can target rows and fires triggers, <code>TRUNCATE</code> is fast and empties the whole table, and <code>DROP</code> removes the table.</p>
+<p><strong>"How do you insert or update in one statement?"</strong> Use <code>INSERT … ON CONFLICT … DO UPDATE</code> (PostgreSQL), or <code>MERGE</code> (SQL standard, PostgreSQL 15+).</p></aside>
+<h2 id="changing-data-practice">Practice</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q1</span><div class="ptext">Create a <code>reviews</code> table: an identity primary key, the product reviewed, the customer, a rating from 1 to 5, an optional comment, and a creation time that defaults to now. One customer may review a product only once.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>CREATE TABLE reviews (
+  review_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  product_id  INT NOT NULL REFERENCES products(product_id),
+  customer_id INT NOT NULL REFERENCES customers(customer_id),
+  rating      SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment     TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (product_id, customer_id)
+);</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext">Insert two reviews, then write an upsert so that a customer reviewing the same product again <strong>replaces</strong> their rating and comment.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>INSERT INTO reviews (product_id, customer_id, rating, comment)
+VALUES (1, 2, 5, 'Sweetest mangoes this year'), (9, 3, 4, NULL);</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>INSERT INTO reviews (product_id, customer_id, rating, comment)
+VALUES (1, 2, 3, 'A few were overripe')
+ON CONFLICT (product_id, customer_id)
+DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment
+RETURNING *;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q3</span><div class="ptext">Deactivate (soft-delete) every active product that has never been ordered, and show which ones changed.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>UPDATE products p SET is_active = FALSE
+WHERE p.is_active
+  AND NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.product_id)
+RETURNING product_id, name;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q4</span><div class="ptext">Add a <code>phone</code> column to customers, then fill it with a placeholder <code>'NOT_SET'</code> for customers in Pune only.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>ALTER TABLE customers ADD COLUMN phone TEXT;</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>UPDATE customers SET phone = 'NOT_SET' WHERE city = 'Pune' RETURNING name, phone;</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="changing-data" aria-pressed="false">Mark this stop as done</button><a class="next" href="#design">Next stop: Schema design →</a></div></section>
+<section class="mod" id="design"><div class="mod-head"><span class="kicker">Stop 9 · Building</span><span class="time">3 hours</span><h1>Schema design and normalization</h1></div><p>In interviews for product companies you will often be asked to "design the tables for X" in 15 minutes. The Nimbu Mart schema is a worked example of the decisions they expect you to explain.</p>
+<h2 id="design-normalization-store-each-fact-once">Normalization: store each fact once</h2>
+<p>Imagine Nimbu Mart started with one giant spreadsheet:</p>
+<table>
+<thead>
+<tr>
+<th>order_id</th>
+<th>customer_name</th>
+<th>customer_city</th>
+<th>product_names</th>
+<th>prices</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1001</td>
+<td>Aarav Mehta</td>
+<td>Pune</td>
+<td>Mango, Milk</td>
+<td>450, 56</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>Aarav Mehta</td>
+<td>Pune</td>
+<td>Atta</td>
+<td>260</td>
+</tr>
+</tbody>
+</table>
+<p>Problems appear quickly. Aarav moves to Mumbai and you must update many rows (an <strong>update anomaly</strong>). You can't record a new product until someone orders it (an <strong>insert anomaly</strong>). Deleting his only order deletes the customer (a <strong>delete anomaly</strong>). Normalization removes these problems:</p>
+<table>
+<thead>
+<tr>
+<th>Normal form</th>
+<th>Rule</th>
+<th>Nimbu Mart fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1NF</td>
+<td>one value per cell; no lists or repeating columns</td>
+<td>one row per product in an order → <code>order_items</code></td>
+</tr>
+<tr>
+<td>2NF</td>
+<td>every column depends on the <strong>whole</strong> key</td>
+<td>in <code>order_items (order_id, product_id)</code>, the product <em>name</em> depends only on <code>product_id</code> → move it to <code>products</code></td>
+</tr>
+<tr>
+<td>3NF</td>
+<td>no column depends on another non-key column</td>
+<td>customer city depends on the customer, not the order → keep it in <code>customers</code></td>
+</tr>
+</tbody>
+</table>
+<aside class="callout note"><b class="callout-label">Good to know</b><p><strong>Why does <code>order_items</code> store <code>unit_price</code> when <code>products</code> already has <code>price</code>?</strong> It is not duplication. Prices change, and an old invoice must show what the customer actually paid. <code>unit_price</code> is a historical fact about the sale. Some early orders in the data have a mango price ₹20 lower than today's price for exactly this reason. Interviewers love this question.</p></aside>
+<h3>When to denormalize</h3>
+<p>Normalized data needs joins. When a read is extremely frequent, store a derived copy on purpose: for example <code>orders.total_amount</code>, or a <code>product_ratings_summary</code> table. You then accept the job of keeping it in sync (in the same transaction, with a trigger, or with a scheduled job). Say this trade-off out loud in interviews.</p>
+<h2 id="design-relationships">Relationships</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Nimbu Mart example</th>
+<th>How it's stored</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One-to-many</td>
+<td>a customer has many orders</td>
+<td>foreign key on the "many" side: <code>orders.customer_id</code></td>
+</tr>
+<tr>
+<td>Many-to-many</td>
+<td>orders contain many products; products appear in many orders</td>
+<td>a junction table <code>order_items (order_id, product_id)</code></td>
+</tr>
+<tr>
+<td>One-to-one</td>
+<td>a customer has at most one loyalty card</td>
+<td>a foreign key with <code>UNIQUE</code></td>
+</tr>
+<tr>
+<td>Self-referencing</td>
+<td>employee → manager; category → parent category</td>
+<td>a foreign key to the same table</td>
+</tr>
+</tbody>
+</table>
+<h2 id="design-choosing-keys">Choosing keys</h2>
+<ul>
+<li><strong>Surrogate key</strong> (an ID with no meaning, such as <code>customer_id</code>): stable, small, fast. This is the usual choice.</li>
+<li><strong>Natural key</strong> (such as <code>email</code>): can change, so keep it <code>UNIQUE</code> but don't use it as the primary key.</li>
+<li><strong>Composite key</strong>: natural for junction tables, such as <code>PRIMARY KEY (order_id, product_id)</code>.</li>
+<li><code>BIGINT</code> identity vs <code>UUID</code>: identity is smaller and ordered; UUIDs can be generated anywhere and don't reveal how many orders you have.</li>
+</ul>
+<h2 id="design-a-checklist-for-design-questions">A checklist for design questions</h2>
+<ol>
+<li>Ask what the main actions are ("users book a slot", "riders deliver orders").</li>
+<li>List the nouns → tables; list the verbs → relationships.</li>
+<li>Choose primary keys and foreign keys; add junction tables for many-to-many.</li>
+<li>Add constraints: <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code>, status values.</li>
+<li>Think about the top 3 queries, and add indexes for them.</li>
+<li>Mention scale: which table grows fastest, what you would partition, and what you might cache.</li>
+</ol>
+<h2 id="design-worked-example-delivery-slots-and-riders">Worked example: delivery slots and riders</h2>
+<p><strong>Brief:</strong> Nimbu Mart customers choose a 2-hour delivery slot. Each slot has limited capacity, and each order is assigned to one rider.</p>
+<div class="code" data-sql="1"><pre><code>CREATE TABLE riders (
+  rider_id   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name       TEXT NOT NULL,
+  phone      TEXT NOT NULL UNIQUE,
+  city       TEXT NOT NULL,
+  is_active  BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE delivery_slots (
+  slot_id    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  city       TEXT NOT NULL,
+  starts_at  TIMESTAMPTZ NOT NULL,
+  ends_at    TIMESTAMPTZ NOT NULL,
+  capacity   INT NOT NULL CHECK (capacity &gt; 0),
+  booked     INT NOT NULL DEFAULT 0,
+  CHECK (ends_at &gt; starts_at),
+  CHECK (booked &lt;= capacity),          -- the database itself prevents overbooking
+  UNIQUE (city, starts_at)
+);
+
+CREATE TABLE deliveries (
+  order_id     INT PRIMARY KEY REFERENCES orders(order_id),   -- one delivery per order (1:1)
+  slot_id      INT NOT NULL REFERENCES delivery_slots(slot_id),
+  rider_id     INT REFERENCES riders(rider_id),               -- NULL until assigned
+  delivered_at TIMESTAMPTZ
+);
+
+CREATE INDEX idx_deliveries_rider ON deliveries(rider_id);
+CREATE INDEX idx_slots_city_time  ON delivery_slots(city, starts_at);</code></pre></div>
+<p>Points to mention: <code>CHECK (booked &lt;= capacity)</code> plus an atomic <code>UPDATE … SET booked = booked + 1</code> prevents overbooking even with many concurrent users (see module 11). <code>deliveries.order_id</code> as the primary key enforces one delivery per order. Foreign key columns get their own indexes.</p>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"Normalize vs denormalize?"</strong> Normalize by default for correctness. Denormalize specific hot reads when you have measured a need, and explain how you'll keep the copy in sync.</p>
+<p><strong>"How would you design X?"</strong> Follow the checklist out loud. Interviewers grade the reasoning (nouns, relationships, constraints, queries, scale) more than the exact column names.</p></aside>
+<h2 id="design-practice">Practice</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q1</span><div class="ptext">Design tables for product reviews with <strong>helpful</strong> votes: a customer can mark another customer's review as helpful once. Write the <code>CREATE TABLE</code> statements.</div></div><details class="hint"><summary>Hint</summary><p>Votes are many-to-many between customers and reviews → a junction table with a composite primary key.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>CREATE TABLE product_reviews (
+  review_id   BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  product_id  INT NOT NULL REFERENCES products(product_id),
+  customer_id INT NOT NULL REFERENCES customers(customer_id),
+  rating      SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body        TEXT,
+  UNIQUE (product_id, customer_id)
+);
+CREATE TABLE review_votes (
+  review_id   BIGINT NOT NULL REFERENCES product_reviews(review_id),
+  customer_id INT NOT NULL REFERENCES customers(customer_id),
+  voted_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (review_id, customer_id)
+);</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext">A spreadsheet stores <code>order_id, customer_email, customer_city, coupon_code, coupon_discount_pct</code>. Which normal form does it break, and how would you split it?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body"><div class="answer"><p>It breaks 3NF: <code>customer_city</code> depends on the customer (via email), not on the order, and <code>coupon_discount_pct</code> depends on <code>coupon_code</code>, not on the order. Split it into <code>customers(customer_id, email, city)</code>, <code>coupons(code, discount_pct)</code> and <code>orders(order_id, customer_id, coupon_code)</code>, with foreign keys from orders to the other two.</p></div></div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q3</span><div class="ptext">Design a schema for a movie ticket booking system where two people must never get the same seat for the same show.</div></div><details class="hint"><summary>Hint</summary><p>The guarantee belongs in a <code>UNIQUE</code> constraint, not in application code.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>CREATE TABLE screens (screen_id INT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE seats (
+  seat_id   INT PRIMARY KEY,
+  screen_id INT NOT NULL REFERENCES screens(screen_id),
+  label     TEXT NOT NULL,
+  UNIQUE (screen_id, label)
+);
+CREATE TABLE shows (
+  show_id   INT PRIMARY KEY,
+  screen_id INT NOT NULL REFERENCES screens(screen_id),
+  movie     TEXT NOT NULL,
+  starts_at TIMESTAMPTZ NOT NULL
+);
+CREATE TABLE bookings (
+  booking_id  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  show_id     INT NOT NULL REFERENCES shows(show_id),
+  seat_id     INT NOT NULL REFERENCES seats(seat_id),
+  customer_id INT NOT NULL REFERENCES customers(customer_id),
+  booked_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (show_id, seat_id)   -- the database rejects a double booking
+);</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="design" aria-pressed="false">Mark this stop as done</button><a class="next" href="#indexes">Next stop: Indexes →</a></div></section>
+<section class="mod" id="indexes"><div class="mod-head"><span class="kicker">Stop 10 · Production</span><span class="time">3 hours</span><h1>Indexes and query performance</h1></div><p>"This API got slow as data grew. What would you do?" is one of the most common backend interview questions, and the answer almost always involves indexes and <code>EXPLAIN</code>.</p>
+<h2 id="indexes-what-an-index-is">What an index is</h2>
+<p>Without an index, PostgreSQL finds matching rows by reading the <strong>whole table</strong> (a sequential scan). An index is a separate, <strong>sorted</strong> structure (a B-tree by default) that maps values to row locations, like the index at the back of a textbook. Because each B-tree node holds hundreds of keys, even 100 million rows need only 3 to 4 levels, so a lookup takes a handful of page reads instead of millions.</p>
+<h2 id="indexes-see-it-happen">See it happen</h2>
+<p>Nimbu Mart's real tables are tiny, so let's create a large one. This makes 200,000 fake orders, which takes a few seconds in the browser:</p>
+<div class="code" data-sql="1"><pre><code>DROP TABLE IF EXISTS big_orders;
+CREATE TABLE big_orders AS
+SELECT g AS order_id,
+       (random() * 50000)::int + 1 AS customer_id,
+       DATE '2024-01-01' + (random() * 700)::int AS order_date,
+       (ARRAY['PLACED','SHIPPED','DELIVERED','CANCELLED'])[1 + (random() * 3)::int] AS status,
+       round((random() * 3000)::numeric, 2) AS amount
+FROM generate_series(1, 200000) g;
+ANALYZE big_orders;</code></pre></div>
+<div class="code" data-sql="1"><pre><code>EXPLAIN ANALYZE
+SELECT * FROM big_orders WHERE customer_id = 4242;</code></pre></div>
+<p>Look for <code>Seq Scan on big_orders</code>, the number of rows it threw away, and the <code>Execution Time</code>. Now add an index and run the same <code>EXPLAIN</code> again:</p>
+<div class="code" data-sql="1"><pre><code>CREATE INDEX idx_big_orders_customer ON big_orders(customer_id);</code></pre></div>
+<div class="code" data-sql="1"><pre><code>EXPLAIN ANALYZE
+SELECT * FROM big_orders WHERE customer_id = 4242;</code></pre></div>
+<p>The plan changes to an <code>Index Scan</code> or a <code>Bitmap Index Scan</code>, and the time drops dramatically.</p>
+<h2 id="indexes-reading-explain">Reading EXPLAIN</h2>
+<table>
+<thead>
+<tr>
+<th>Plan node</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Seq Scan</code></td>
+<td>reads every row; bad for selective filters on big tables</td>
+</tr>
+<tr>
+<td><code>Index Scan</code></td>
+<td>walks the index, then fetches each matching row</td>
+</tr>
+<tr>
+<td><code>Index Only Scan</code></td>
+<td>the index alone answers the query</td>
+</tr>
+<tr>
+<td><code>Bitmap Index Scan</code> → <code>Bitmap Heap Scan</code></td>
+<td>collects row locations first, then reads pages in order; used for medium-sized results</td>
+</tr>
+<tr>
+<td><code>Nested Loop</code> / <code>Hash Join</code> / <code>Merge Join</code></td>
+<td>the three ways to join two inputs</td>
+</tr>
+<tr>
+<td><code>Sort</code>, <code>HashAggregate</code></td>
+<td>ordering and grouping steps</td>
+</tr>
+</tbody>
+</table>
+<p><code>EXPLAIN</code> shows the plan with <strong>estimates</strong>. <code>EXPLAIN ANALYZE</code> actually runs the query and shows <strong>real</strong> rows and timings. A big gap between estimated and actual rows means the statistics are stale, so run <code>ANALYZE</code>.</p>
+<aside class="callout note"><b class="callout-label">Good to know</b><p><strong>Why does the small <code>orders</code> table still use a Seq Scan, even with an index?</strong> For a table that fits in a few pages, reading it all is cheaper than walking an index. The planner chooses by estimated cost, not by whether an index exists.</p></aside>
+<h2 id="indexes-composite-indexes-and-the-leftmost-prefix-rule">Composite indexes and the leftmost-prefix rule</h2>
+<div class="code" data-sql="1"><pre><code>CREATE INDEX idx_big_orders_cust_status ON big_orders(customer_id, status);</code></pre></div>
+<p>The index is sorted by <code>customer_id</code>, then by <code>status</code> within each customer, like a phone book sorted by surname then first name.</p>
+<table>
+<thead>
+<tr>
+<th>Query filters on</th>
+<th>Can use (customer_id, status)?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>customer_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>customer_id</code> and <code>status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>status</code> only</td>
+<td>no; like finding everyone named "Rahul" in a phone book sorted by surname*</td>
+</tr>
+</tbody>
+</table>
+<p>*PostgreSQL 18 added <em>skip scan</em>, which can use such an index when the leading column has only a few distinct values. With 50,000 different customers it doesn't help here.</p>
+<h2 id="indexes-other-index-types">Other index types</h2>
+<div class="code" data-sql="1"><pre><code>-- Partial index: only the rows a hot query needs
+CREATE INDEX idx_big_orders_open ON big_orders(order_date) WHERE status = 'PLACED';
+
+-- Expression index: for queries that filter on lower(email)
+CREATE INDEX idx_customers_email_lower ON customers (LOWER(email));
+
+-- Covering index: extra columns stored in the index enable Index Only Scans
+CREATE INDEX idx_big_orders_cust_cov ON big_orders(customer_id) INCLUDE (amount);</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-tree (default)</td>
+<td><code>=</code>, <code>&lt;</code>, <code>&gt;</code>, <code>BETWEEN</code>, <code>ORDER BY</code>, <code>LIKE 'abc%'</code></td>
+</tr>
+<tr>
+<td>Hash</td>
+<td>equality only</td>
+</tr>
+<tr>
+<td>GIN</td>
+<td>JSONB, arrays, full-text search</td>
+</tr>
+<tr>
+<td>BRIN</td>
+<td>huge tables naturally ordered by time; tiny index</td>
+</tr>
+</tbody>
+</table>
+<h2 id="indexes-when-an-index-is-not-used">When an index is NOT used</h2>
+<ul>
+<li>The filter matches a large share of the table, so a scan is cheaper.</li>
+<li>The column is wrapped in a function: <code>WHERE LOWER(email) = ...</code> needs an expression index, and <code>WHERE EXTRACT(YEAR FROM order_date) = 2025</code> should be written as a date range.</li>
+<li>A composite index is used without its leftmost column.</li>
+<li>The pattern starts with a wildcard: <code>LIKE '%mango'</code>.</li>
+<li>The types don't match, for example comparing a text column with a number.</li>
+</ul>
+<h2 id="indexes-the-cost-of-indexes">The cost of indexes</h2>
+<p>Every <code>INSERT</code> writes into <strong>every</strong> index on the table, and updates and deletes have similar costs. Indexes also take disk space and memory. Index the columns your important queries filter on, join on, and sort by, and remove indexes that no query uses (<code>pg_stat_user_indexes.idx_scan = 0</code>).</p>
+<h2 id="indexes-clustered-vs-non-clustered-theory">Clustered vs non-clustered (theory)</h2>
+<p>A <strong>clustered</strong> index stores the table rows themselves in index order, so a table can have only one (MySQL InnoDB's primary key works this way). A <strong>non-clustered</strong> index is a separate structure that points to the rows. In PostgreSQL <strong>every</strong> index is non-clustered: tables are stored as an unordered heap. The <code>CLUSTER</code> command reorders a table once, but the order isn't maintained afterwards.</p>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"How do you debug a slow query?"</strong>
+1. Find it: <code>pg_stat_statements</code>, the slow query log, or APM traces.
+2. Run <code>EXPLAIN (ANALYZE, BUFFERS)</code>.
+3. Look for sequential scans on large tables, row estimates that are far off, and sorts spilling to disk.
+4. Fix it: add or adjust an index, rewrite the query, or refresh statistics with <code>ANALYZE</code>.
+5. In production, build the index with <code>CREATE INDEX CONCURRENTLY</code> so writes aren't blocked.</p></aside>
+<h2 id="indexes-practice">Practice</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q1</span><div class="ptext">Without an index, run <code>EXPLAIN ANALYZE</code> for orders in <code>big_orders</code> between 1 and 7 March 2025. Then add an index that helps, and compare the plans.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>EXPLAIN ANALYZE
+SELECT * FROM big_orders WHERE order_date BETWEEN '2025-03-01' AND '2025-03-07';</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>CREATE INDEX idx_big_orders_date ON big_orders(order_date);</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>EXPLAIN ANALYZE
+SELECT * FROM big_orders WHERE order_date BETWEEN '2025-03-01' AND '2025-03-07';</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q2</span><div class="ptext">A developer writes <code>WHERE EXTRACT(YEAR FROM order_date) = 2025</code> and complains that the date index isn't used. Rewrite the filter so it can use the index.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>EXPLAIN
+SELECT COUNT(*) FROM big_orders
+WHERE order_date &gt;= '2025-01-01' AND order_date &lt; '2026-01-01';</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">The app runs <code>SELECT amount FROM big_orders WHERE customer_id = ?</code> millions of times a day. Which index makes this an Index Only Scan? (Check with EXPLAIN.)</div></div><details class="hint"><summary>Hint</summary><p>An Index Only Scan also needs an up-to-date visibility map, so run <code>VACUUM big_orders</code> first.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>VACUUM big_orders;</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>EXPLAIN SELECT amount FROM big_orders WHERE customer_id = 4242;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q4</span><div class="ptext">You have an index on <code>(status, order_date)</code>. Which of these can use it efficiently? (a) <code>WHERE status = 'PLACED'</code> (b) <code>WHERE order_date = '2025-03-01'</code> (c) <code>WHERE status = 'PLACED' AND order_date &gt; '2025-03-01'</code></div></div><details class="sol"><summary>Show solution</summary><div class="sol-body"><div class="answer"><p>(a) and (c) can, because both filter on the leftmost column, <code>status</code>. (b) skips the leading column, so traditionally it can't use the index efficiently. PostgreSQL 18 added <strong>skip scan</strong>: when the leading column has only a few distinct values (like <code>status</code>), the planner can jump through each one, so a newer server may still use the index for (b). In interviews, give the leftmost-prefix rule, then mention skip scan as a bonus.</p></div></div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="indexes" aria-pressed="false">Mark this stop as done</button><a class="next" href="#transactions">Next stop: Transactions →</a></div></section>
+<section class="mod" id="transactions"><div class="mod-head"><span class="kicker">Stop 11 · Production</span><span class="time">3 hours</span><h1>Transactions, ACID and concurrency</h1></div><p>At checkout Nimbu Mart must do several things: create the order, add its items, reduce stock and record the payment. If the app crashes halfway, we can't be left with stock reduced and no order. A <strong>transaction</strong> makes a group of statements succeed or fail as one.</p>
+<h2 id="transactions-begin-commit-rollback">BEGIN, COMMIT, ROLLBACK</h2>
+<div class="code" data-sql="1"><pre><code>BEGIN;
+INSERT INTO orders (order_id, customer_id, order_date, status, delivery_fee)
+VALUES (2001, 4, '2025-12-31', 'PLACED', 20);
+INSERT INTO order_items (order_id, product_id, quantity, unit_price)
+VALUES (2001, 12, 1, 650);
+UPDATE products SET stock = stock - 1 WHERE product_id = 12;
+INSERT INTO payments (payment_id, order_id, amount, method, paid_at)
+VALUES (500, 2001, 670, 'UPI', '2025-12-31 10:15');
+COMMIT;</code></pre></div>
+<p><code>ROLLBACK</code> undoes everything since <code>BEGIN</code>:</p>
+<div class="code" data-sql="1"><pre><code>BEGIN;
+DELETE FROM order_items;           -- oops, no WHERE!
+SELECT COUNT(*) AS items_inside_transaction FROM order_items;
+ROLLBACK;
+SELECT COUNT(*) AS items_after_rollback FROM order_items;</code></pre></div>
+<p>In PostgreSQL, if any statement fails inside a transaction, the whole transaction is marked as aborted and can only be rolled back. <code>SAVEPOINT</code> lets you undo part of the work:</p>
+<div class="code" data-sql="1"><pre><code>BEGIN;
+UPDATE products SET stock = stock - 2 WHERE product_id = 1;
+SAVEPOINT before_risky_step;
+UPDATE products SET price = price * 10 WHERE product_id = 2;   -- typo: 10x the price!
+ROLLBACK TO SAVEPOINT before_risky_step;
+COMMIT;
+SELECT product_id, stock, price FROM products WHERE product_id IN (1, 2);</code></pre></div>
+<h2 id="transactions-acid">ACID</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Meaning</th>
+<th>At Nimbu Mart</th>
+<th>Provided by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Atomicity</strong></td>
+<td>all or nothing</td>
+<td>no order without its stock reduction</td>
+<td>rollback</td>
+</tr>
+<tr>
+<td><strong>Consistency</strong></td>
+<td>rules always hold</td>
+<td>stock never goes below 0 (<code>CHECK (stock &gt;= 0)</code>)</td>
+<td>constraints</td>
+</tr>
+<tr>
+<td><strong>Isolation</strong></td>
+<td>concurrent transactions don't corrupt each other</td>
+<td>two shoppers buying the last mango</td>
+<td>MVCC, locks, isolation levels</td>
+</tr>
+<tr>
+<td><strong>Durability</strong></td>
+<td>a committed transaction survives a crash</td>
+<td>power cut after "Order placed!" loses nothing</td>
+<td>the write-ahead log (WAL) is flushed on commit</td>
+</tr>
+</tbody>
+</table>
+<p>Watch consistency in action: the <code>CHECK</code> constraint rejects a sale that would make stock negative.</p>
+<div class="code" data-sql="1" data-error="1"><pre><code>UPDATE products SET stock = stock - 500 WHERE product_id = 18;</code></pre></div>
+<h2 id="transactions-the-concurrency-problem-overselling">The concurrency problem: overselling</h2>
+<p>Filter Coffee has a stock of 1 (imagine). Two customers click "Buy" at the same moment, and the app runs this for each:</p>
+<div class="code plain"><pre><code>-- Session A                                  -- Session B
+SELECT stock FROM products WHERE id = 18;     SELECT stock FROM products WHERE id = 18;
+-- sees 1, "ok, in stock"                     -- also sees 1
+UPDATE products SET stock = 0 WHERE id = 18;
+                                              UPDATE products SET stock = 0 WHERE id = 18;
+-- Both orders succeed. One coffee was sold twice.  (a "lost update")</code></pre></div>
+<p>The bug is <strong>read, then decide in the app, then write</strong>. There are three standard fixes.</p>
+<p><strong>1. Make the check and the change one atomic statement</strong> (the simplest and best fix):</p>
+<div class="code" data-sql="1"><pre><code>UPDATE products
+SET stock = stock - 1
+WHERE product_id = 18 AND stock &gt;= 1
+RETURNING stock;          -- 0 rows returned = sold out, show an error</code></pre></div>
+<p>The second session waits for the first to commit, re-checks <code>stock &gt;= 1</code> on the new value, and updates nothing.</p>
+<p><strong>2. Pessimistic locking: lock the row while you decide.</strong></p>
+<div class="code" data-sql="1"><pre><code>BEGIN;
+SELECT stock FROM products WHERE product_id = 18 FOR UPDATE;   -- others wait here
+-- app logic: check stock, compute price, apply coupon...
+UPDATE products SET stock = stock - 1 WHERE product_id = 18;
+COMMIT;</code></pre></div>
+<p><strong>3. Optimistic locking: no lock; detect a conflict and retry.</strong> Add a <code>version</code> column, then run <code>UPDATE … SET stock = stock - 1, version = version + 1 WHERE product_id = 18 AND version = 7</code>. If it updates 0 rows, someone else changed the row first: reload and try again. This suits conflicts that are rare (editing a profile); pessimistic locking suits hot rows (a flash sale).</p>
+<h2 id="transactions-isolation-levels">Isolation levels</h2>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Dirty read</th>
+<th>Non-repeatable read</th>
+<th>Phantom read</th>
+<th>Notes in PostgreSQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read Uncommitted</td>
+<td>prevented</td>
+<td>possible</td>
+<td>possible</td>
+<td>behaves like Read Committed</td>
+</tr>
+<tr>
+<td><strong>Read Committed</strong> (default)</td>
+<td>prevented</td>
+<td>possible</td>
+<td>possible</td>
+<td>each statement sees data committed before it started</td>
+</tr>
+<tr>
+<td>Repeatable Read</td>
+<td>prevented</td>
+<td>prevented</td>
+<td>prevented</td>
+<td>one snapshot for the whole transaction; conflicting updates raise an error</td>
+</tr>
+<tr>
+<td>Serializable</td>
+<td>prevented</td>
+<td>prevented</td>
+<td>prevented</td>
+<td>also prevents write skew; the app must retry on error <code>40001</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Dirty read:</strong> seeing another transaction's uncommitted change.</li>
+<li><strong>Non-repeatable read:</strong> reading the same row twice and getting different values.</li>
+<li><strong>Phantom read:</strong> running the same filter twice and getting new rows.</li>
+<li><strong>Write skew:</strong> two transactions each check a rule, then write <em>different</em> rows, and together they break it. (Two delivery leads both check "is anyone else on call?", see yes, and both go off call.)</li>
+</ul>
+<div class="code" data-sql="1"><pre><code>BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT SUM(stock) AS total_units FROM products;
+-- other sessions' commits are invisible until this transaction ends
+COMMIT;</code></pre></div>
+<h2 id="transactions-mvcc-why-reads-don-t-block-writes">MVCC: why reads don't block writes</h2>
+<p>PostgreSQL keeps several <strong>versions</strong> of a row. An <code>UPDATE</code> writes a new version and marks the old one as replaced. Each transaction reads the versions that were committed when its snapshot was taken, so readers never wait for writers, and writers never wait for readers. Only two writers to the same row wait for each other. Old versions are cleaned up later by <code>VACUUM</code>.</p>
+<h2 id="transactions-deadlocks">Deadlocks</h2>
+<p>Session A locks product 1 then wants product 2; session B locks product 2 then wants product 1. Each waits for the other forever. PostgreSQL detects this after about a second and cancels one of them. Prevention: always lock rows in the same order (for example, sort cart items by <code>product_id</code> before updating stock) and keep transactions short.</p>
+<h2 id="transactions-job-queues-with-skip-locked">Job queues with SKIP LOCKED</h2>
+<p>Nimbu Mart's warehouse runs many picker workers. Each must grab a <strong>different</strong> order:</p>
+<div class="code" data-sql="1"><pre><code>BEGIN;
+SELECT order_id FROM orders
+WHERE status = 'PLACED'
+ORDER BY order_date
+LIMIT 1
+FOR UPDATE SKIP LOCKED;     -- skip orders other workers have already locked
+-- process the order, then:
+-- UPDATE orders SET status = 'SHIPPED' WHERE order_id = ...;
+COMMIT;</code></pre></div>
+<aside class="callout interview"><b class="callout-label">Interview angle</b><p><strong>"Two users book the last seat at the same time. What happens and how do you prevent it?"</strong> Explain the lost update, then give the atomic conditional <code>UPDATE</code>, or a <code>UNIQUE (show_id, seat_id)</code> constraint, or <code>SELECT … FOR UPDATE</code>, and say when you would choose each.</p>
+<p><strong>"Explain ACID with an example."</strong> Use the bank transfer or checkout example, one property at a time.</p>
+<p><strong>"Optimistic vs pessimistic locking?"</strong> Optimistic: no locks, version check, retry on conflict; best when conflicts are rare. Pessimistic: lock first; best when conflicts are frequent.</p></aside>
+<h2 id="transactions-practice">Practice</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q1</span><div class="ptext">Write a transaction that moves 10 units of stock from product 5 (Tomato) to a new product "Tomato Puree" (id 30, Staples, ₹60) by reducing tomatoes and inserting the new product, so that both happen or neither does.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>BEGIN;
+UPDATE products SET stock = stock - 10 WHERE product_id = 5;
+INSERT INTO products (product_id, name, category_id, price, stock)
+VALUES (30, 'Tomato Puree', 7, 60, 10);
+COMMIT;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext">Prove that a failed statement aborts the transaction: start a transaction, run a valid update, then an insert that violates the primary key, then try <code>COMMIT</code>. What happens to the valid update?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body"><div class="answer"><p>Once the duplicate-key insert fails, the transaction is aborted. Every further statement is refused with "current transaction is aborted", and <code>COMMIT</code> actually performs a rollback. The valid update is undone too. That's atomicity in practice. Use a <code>SAVEPOINT</code> if you want to recover from an expected error and continue.</p></div></div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q3</span><div class="ptext">Write a single statement that books one unit of Paneer (product 10) <strong>only if</strong> stock is available, and returns the remaining stock.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>UPDATE products SET stock = stock - 1
+WHERE product_id = 10 AND stock &gt;= 1
+RETURNING stock;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q4</span><div class="ptext">Two support agents load the same customer record and both edit the email. How would you stop the second save from silently overwriting the first?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body"><div class="answer"><p>Use optimistic locking. Add a <code>version INT NOT NULL DEFAULT 1</code> column. Each save runs <code>UPDATE customers SET email = :new, version = version + 1 WHERE customer_id = :id AND version = :version_read</code>. If 0 rows are updated, someone saved in between: show "this record was changed, please reload". Pessimistic <code>SELECT … FOR UPDATE</code> would hold a lock while an agent is typing, which is bad for user-facing edits.</p></div></div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="transactions" aria-pressed="false">Mark this stop as done</button><a class="next" href="#interview">Next stop: Interview bank →</a></div></section>
+<section class="mod" id="interview"><div class="mod-head"><span class="kicker">Stop 12 · Interview</span><span class="time">6+ hours</span><h1>Interview question bank</h1></div><p>These are the SQL questions product companies ask most often, rewritten around Nimbu Mart so you can run every answer. Try each one for 10 to 15 minutes before opening the solution. In a real interview, <strong>say your assumptions out loud</strong> ("I'll treat cancelled orders as not revenue", "ties should both appear") before writing code.</p>
+<h2 id="interview-salaries-and-employees">Salaries and employees</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q1</span><div class="ptext"><strong>Second highest salary.</strong> Return the second-highest distinct salary. Return NULL if there isn't one.</div></div><details class="hint"><summary>Hint</summary><p>Ties matter. Two people on ₹1,40,000 should not make ₹1,40,000 both 1st and 2nd.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT (SELECT DISTINCT salary FROM employees
+        ORDER BY salary DESC
+        OFFSET 1 LIMIT 1) AS second_highest;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q2</span><div class="ptext"><strong>Nth highest salary.</strong> Find everyone earning the 4th-highest distinct salary.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT name, salary
+FROM (SELECT name, salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS r
+      FROM employees) t
+WHERE r = 4;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q3</span><div class="ptext"><strong>Department with the highest payroll.</strong> Which department spends the most on salaries, and how much?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT department, SUM(salary) AS payroll
+FROM employees
+GROUP BY department
+ORDER BY payroll DESC
+LIMIT 1;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q4</span><div class="ptext"><strong>Managers with at least 3 direct reports.</strong></div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT m.name AS manager, COUNT(*) AS direct_reports
+FROM employees e
+JOIN employees m ON m.employee_id = e.manager_id
+GROUP BY m.name
+HAVING COUNT(*) &gt;= 3
+ORDER BY direct_reports DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q5</span><div class="ptext"><strong>Duplicate values.</strong> Find salaries shared by more than one employee, with the names of the people who share them.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT salary, STRING_AGG(name, ', ' ORDER BY name) AS employees
+FROM employees
+GROUP BY salary
+HAVING COUNT(*) &gt; 1
+ORDER BY salary DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q6</span><div class="ptext"><strong>Delete duplicates, keep one.</strong> A faulty import created duplicate customer emails. Using a copy of the table, delete the duplicates and keep the row with the lowest id.</div></div><details class="hint"><summary>Hint</summary><p>Number the rows inside each email group with <code>ROW_NUMBER()</code> and delete those with a number above 1.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>CREATE TEMP TABLE customers_import AS SELECT * FROM customers;
+INSERT INTO customers_import SELECT customer_id + 100, name, email, city, signup_date, NULL
+FROM customers WHERE customer_id &lt;= 3;   -- simulate the bad import
+
+DELETE FROM customers_import
+WHERE customer_id IN (
+  SELECT customer_id
+  FROM (SELECT customer_id,
+               ROW_NUMBER() OVER (PARTITION BY email ORDER BY customer_id) AS rn
+        FROM customers_import) t
+  WHERE rn &gt; 1
+)
+RETURNING customer_id, email;</code></pre></div>
+</div></details></div>
+<h2 id="interview-customers-and-orders">Customers and orders</h2>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q7</span><div class="ptext"><strong>Customers who never ordered.</strong> Solve it two ways.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT c.name FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);</code></pre></div>
+
+<div class="code" data-sql="1"><pre><code>SELECT c.name FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+WHERE o.order_id IS NULL;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q8</span><div class="ptext"><strong>Top 3 customers by spend</strong> on non-cancelled orders (items + delivery fees).</div></div><details class="hint"><summary>Hint</summary><p>Watch for fan-out: don't sum <code>delivery_fee</code> after joining to items.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH order_value AS (
+  SELECT o.order_id, o.customer_id,
+         (SELECT SUM(quantity * unit_price) FROM order_items oi
+          WHERE oi.order_id = o.order_id) + o.delivery_fee AS total
+  FROM orders o
+  WHERE o.status &lt;&gt; 'CANCELLED'
+)
+SELECT c.name, SUM(ov.total) AS spend
+FROM order_value ov JOIN customers c ON c.customer_id = ov.customer_id
+GROUP BY c.name
+ORDER BY spend DESC
+LIMIT 3;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q9</span><div class="ptext"><strong>Repeat-customer rate.</strong> What percentage of customers who ordered at least once have ordered more than once?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH counts AS (
+  SELECT customer_id, COUNT(*) AS orders FROM orders GROUP BY customer_id
+)
+SELECT COUNT(*) FILTER (WHERE orders &gt; 1) AS repeat_customers,
+       COUNT(*)                            AS buying_customers,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE orders &gt; 1) / COUNT(*), 1) AS repeat_pct
+FROM counts;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q10</span><div class="ptext"><strong>Cancellation rate per customer.</strong> For customers with at least 3 orders, show the percentage of their orders that were cancelled, highest first.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT customer_id,
+       COUNT(*) AS orders,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'CANCELLED') / COUNT(*), 1) AS cancel_pct
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) &gt;= 3
+ORDER BY cancel_pct DESC, customer_id;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q11</span><div class="ptext"><strong>Orders within 30 days.</strong> Find customers who placed two orders within 30 days of each other.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT DISTINCT customer_id
+FROM (SELECT customer_id, order_date,
+             order_date - LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS gap
+      FROM orders) t
+WHERE gap &lt;= 30
+ORDER BY customer_id;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q12</span><div class="ptext"><strong>Active in many months.</strong> Which customers placed orders in at least 4 different calendar months of 2025?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT customer_id, COUNT(DISTINCT DATE_TRUNC('month', order_date)) AS active_months
+FROM orders
+WHERE order_date &gt;= '2025-01-01' AND order_date &lt; '2026-01-01'
+GROUP BY customer_id
+HAVING COUNT(DISTINCT DATE_TRUNC('month', order_date)) &gt;= 4
+ORDER BY active_months DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q13</span><div class="ptext"><strong>First order basket.</strong> For each customer, show the date of their first order and how many units it contained.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH first_orders AS (
+  SELECT DISTINCT ON (customer_id) customer_id, order_id, order_date
+  FROM orders
+  ORDER BY customer_id, order_date, order_id
+)
+SELECT f.customer_id, f.order_date, SUM(oi.quantity) AS units
+FROM first_orders f JOIN order_items oi ON oi.order_id = f.order_id
+GROUP BY f.customer_id, f.order_date
+ORDER BY f.customer_id;</code></pre></div>
+</div></details></div>
+<h2 id="interview-revenue-and-products">Revenue and products</h2>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q14</span><div class="ptext"><strong>Month-over-month revenue growth</strong> from payments, as a percentage.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH m AS (
+  SELECT DATE_TRUNC('month', paid_at)::date AS month, SUM(amount) AS revenue
+  FROM payments GROUP BY 1
+)
+SELECT month, revenue,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / NULLIF(LAG(revenue) OVER (ORDER BY month), 0), 1) AS growth_pct
+FROM m ORDER BY month;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q15</span><div class="ptext"><strong>Running total.</strong> Cumulative money collected by date across 2025.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT paid_at::date AS day,
+       SUM(amount) AS collected,
+       SUM(SUM(amount)) OVER (ORDER BY paid_at::date) AS cumulative
+FROM payments
+GROUP BY paid_at::date
+ORDER BY day;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q16</span><div class="ptext"><strong>Best-seller per category.</strong> The product with the most units sold in each category (include ties).</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH units AS (
+  SELECT p.category_id, p.name, SUM(oi.quantity) AS units
+  FROM order_items oi JOIN products p ON p.product_id = oi.product_id
+  GROUP BY p.category_id, p.name
+)
+SELECT c.name AS category, u.name AS product, u.units
+FROM (SELECT *, RANK() OVER (PARTITION BY category_id ORDER BY units DESC) AS r FROM units) u
+JOIN categories c ON c.category_id = u.category_id
+WHERE u.r = 1
+ORDER BY category;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q17</span><div class="ptext"><strong>Pivot.</strong> Show monthly collections with one column per payment method.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT TO_CHAR(DATE_TRUNC('month', paid_at), 'YYYY-MM') AS month,
+       SUM(amount) FILTER (WHERE method = 'UPI')    AS upi,
+       SUM(amount) FILTER (WHERE method = 'CARD')   AS card,
+       SUM(amount) FILTER (WHERE method = 'CASH')   AS cash,
+       SUM(amount) FILTER (WHERE method = 'WALLET') AS wallet
+FROM payments
+GROUP BY 1 ORDER BY 1;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q18</span><div class="ptext"><strong>Frequently bought together.</strong> Which pairs of products appear in the same order most often?</div></div><details class="hint"><summary>Hint</summary><p>Self-join <code>order_items</code> on <code>order_id</code>, with <code>a.product_id &lt; b.product_id</code> so each pair appears once.</p></details><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT pa.name AS product_a, pb.name AS product_b, COUNT(*) AS orders_together
+FROM order_items a
+JOIN order_items b ON b.order_id = a.order_id AND a.product_id &lt; b.product_id
+JOIN products pa ON pa.product_id = a.product_id
+JOIN products pb ON pb.product_id = b.product_id
+GROUP BY pa.name, pb.name
+ORDER BY orders_together DESC, product_a
+LIMIT 5;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q19</span><div class="ptext"><strong>Median order value.</strong> What is the median payment amount, and how does it compare with the mean?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) AS median,
+       ROUND(AVG(amount), 2) AS mean
+FROM payments;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q20</span><div class="ptext"><strong>Pareto check.</strong> Which products together make up the first 80% of item revenue?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH rev AS (
+  SELECT p.name, SUM(oi.quantity * oi.unit_price) AS revenue
+  FROM order_items oi JOIN products p ON p.product_id = oi.product_id
+  GROUP BY p.name
+), cum AS (
+  SELECT name, revenue,
+         SUM(revenue) OVER (ORDER BY revenue DESC, name) * 100.0 / SUM(revenue) OVER () AS cum_pct
+  FROM rev
+)
+SELECT name, revenue, ROUND(cum_pct, 1) AS cumulative_pct
+FROM cum
+WHERE cum_pct - 100.0 * revenue / (SELECT SUM(revenue) FROM rev) &lt; 80
+ORDER BY revenue DESC;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="medium"><div class="pq"><span class="lvl lvl-medium">Medium</span><span class="pnum">Q21</span><div class="ptext"><strong>Days without orders.</strong> List the dates in February 2025 when no order was placed.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT d::date AS day
+FROM generate_series('2025-02-01'::date, '2025-02-28'::date, INTERVAL '1 day') d
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.order_date = d::date)
+ORDER BY day;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="easy"><div class="pq"><span class="lvl lvl-easy">Easy</span><span class="pnum">Q22</span><div class="ptext"><strong>Price changes.</strong> Find order lines where the customer paid a different price from the product's current price, and show the difference.</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>SELECT oi.order_id, p.name, oi.unit_price AS paid, p.price AS current_price,
+       p.price - oi.unit_price AS difference
+FROM order_items oi JOIN products p ON p.product_id = oi.product_id
+WHERE oi.unit_price &lt;&gt; p.price
+ORDER BY oi.order_id;</code></pre></div>
+</div></details></div>
+<div class="practice" data-level="hard"><div class="pq"><span class="lvl lvl-hard">Hard</span><span class="pnum">Q23</span><div class="ptext"><strong>Org chart depth.</strong> How many levels deep is the Nimbu Mart hierarchy, and who sits at the deepest level?</div></div><details class="sol"><summary>Show solution</summary><div class="sol-body">
+<div class="code" data-sql="1"><pre><code>WITH RECURSIVE org AS (
+  SELECT employee_id, name, 1 AS level FROM employees WHERE manager_id IS NULL
+  UNION ALL
+  SELECT e.employee_id, e.name, org.level + 1
+  FROM employees e JOIN org ON e.manager_id = org.employee_id
+)
+SELECT name, level FROM org
+WHERE level = (SELECT MAX(level) FROM org);</code></pre></div>
+</div></details></div><div class="donebar"><button class="btn markdone" type="button" data-id="interview" aria-pressed="false">Mark this stop as done</button><a class="next" href="#cheatsheet">Next stop: Cheat sheet →</a></div></section>
+<section class="mod" id="cheatsheet"><div class="mod-head"><span class="kicker">Stop 13 · Interview</span><span class="time">Revision</span><h1>Cheat sheet and theory questions</h1></div><p>Use this page the night before an interview.</p>
+<h2 id="cheatsheet-query-skeleton">Query skeleton</h2>
+<div class="code plain"><pre><code>WITH cte AS (...)                         -- optional named steps
+SELECT DISTINCT col, AGG(col) AS alias,   -- 5. compute columns
+       fn() OVER (PARTITION BY .. ORDER BY ..)
+FROM t1                                   -- 1. sources
+JOIN t2 ON ...                            --    combine
+WHERE row_condition                       -- 2. filter rows
+GROUP BY col                              -- 3. form groups
+HAVING group_condition                    -- 4. filter groups
+ORDER BY col DESC NULLS LAST              -- 6. sort
+LIMIT n OFFSET m;                         -- 7. trim</code></pre></div>
+<h2 id="cheatsheet-patterns-to-recognise">Patterns to recognise</h2>
+<table>
+<thead>
+<tr>
+<th>The question says</th>
+<th>Reach for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"for each X, the total / count"</td>
+<td><code>GROUP BY</code></td>
+</tr>
+<tr>
+<td>"only groups where the total…"</td>
+<td><code>HAVING</code></td>
+</tr>
+<tr>
+<td>"never / no matching / missing"</td>
+<td><code>NOT EXISTS</code> or <code>LEFT JOIN … IS NULL</code></td>
+</tr>
+<tr>
+<td>"top N per group", "Nth highest"</td>
+<td><code>DENSE_RANK()</code> / <code>ROW_NUMBER()</code> in a subquery, filter outside</td>
+</tr>
+<tr>
+<td>"compared with the previous"</td>
+<td><code>LAG()</code> / <code>LEAD()</code></td>
+</tr>
+<tr>
+<td>"running total", "cumulative"</td>
+<td><code>SUM() OVER (ORDER BY …)</code></td>
+</tr>
+<tr>
+<td>"share of total", "% of"</td>
+<td><code>x * 100.0 / SUM(x) OVER ()</code></td>
+</tr>
+<tr>
+<td>"include days or months with no data"</td>
+<td><code>generate_series</code> + <code>LEFT JOIN</code></td>
+</tr>
+<tr>
+<td>"hierarchy", "chain", "all sub-items"</td>
+<td><code>WITH RECURSIVE</code></td>
+</tr>
+<tr>
+<td>"one column per category" (pivot)</td>
+<td><code>SUM(...) FILTER (WHERE …)</code> or <code>CASE</code></td>
+</tr>
+<tr>
+<td>"duplicates"</td>
+<td><code>GROUP BY … HAVING COUNT(*) &gt; 1</code>, or <code>ROW_NUMBER()</code> to delete</td>
+</tr>
+<tr>
+<td>"insert or update"</td>
+<td><code>INSERT … ON CONFLICT DO UPDATE</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="cheatsheet-psql-commands">psql commands</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>\l</code> / <code>\c db</code></td>
+<td>list databases / connect to one</td>
+</tr>
+<tr>
+<td><code>\dt</code> / <code>\d table</code></td>
+<td>list tables / describe a table</td>
+</tr>
+<tr>
+<td><code>\di</code> / <code>\du</code></td>
+<td>list indexes / list roles</td>
+</tr>
+<tr>
+<td><code>\x</code></td>
+<td>expanded output, one column per line</td>
+</tr>
+<tr>
+<td><code>\timing</code></td>
+<td>show the time each query takes</td>
+</tr>
+<tr>
+<td><code>\i file.sql</code></td>
+<td>run a SQL file</td>
+</tr>
+<tr>
+<td><code>\q</code></td>
+<td>quit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cheatsheet-theory-questions-with-short-answers">Theory questions with short answers</h2>
+<details class="qa"><summary>What is the difference between a primary key and a unique key?</summary><div><p>Both reject duplicates. A table has one primary key, and it can't contain NULL. It can have many unique constraints, which allow NULLs (multiple NULLs, by default). Both automatically create a unique index in PostgreSQL.</p></div></details>
+<details class="qa"><summary>What is a foreign key, and does PostgreSQL index it automatically?</summary><div><p>A column whose values must exist in another table's key. It enforces referential integrity. PostgreSQL does <strong>not</strong> index the referencing column automatically, so add an index yourself, or joins and parent deletes will scan the whole child table.</p></div></details>
+<details class="qa"><summary>WHERE vs HAVING?</summary><div><p>WHERE filters rows before grouping and can't use aggregates. HAVING filters groups after aggregation.</p></div></details>
+<details class="qa"><summary>UNION vs UNION ALL?</summary><div><p>UNION removes duplicate rows, which costs a sort or hash. UNION ALL keeps everything and is faster. Use UNION ALL unless you need the duplicates removed.</p></div></details>
+<details class="qa"><summary>DELETE vs TRUNCATE vs DROP?</summary><div><p>DELETE removes chosen rows (with a WHERE), fires triggers, and is logged row by row. TRUNCATE quickly empties the whole table. DROP removes the table and its structure. In PostgreSQL all three can be rolled back inside a transaction.</p></div></details>
+<details class="qa"><summary>What is normalization? Name the first three normal forms.</summary><div><p>Organizing data so each fact is stored once, which avoids update, insert and delete anomalies. 1NF: atomic values, no repeating groups. 2NF: no column depends on only part of a composite key. 3NF: no column depends on another non-key column.</p></div></details>
+<details class="qa"><summary>What is an index, and what does it cost?</summary><div><p>A sorted structure (a B-tree by default) that finds rows without scanning the whole table. It costs disk space, memory, and extra work on every INSERT, UPDATE and DELETE.</p></div></details>
+<details class="qa"><summary>Clustered vs non-clustered index?</summary><div><p>A clustered index stores the table rows in index order, so there can be only one (MySQL InnoDB's primary key, for example). A non-clustered index is separate and points to the rows. All PostgreSQL indexes are non-clustered; the table is a heap.</p></div></details>
+<details class="qa"><summary>What are ACID properties?</summary><div><p>Atomicity (all or nothing), Consistency (constraints always hold), Isolation (concurrent transactions don't interfere), Durability (committed data survives crashes, thanks to the WAL).</p></div></details>
+<details class="qa"><summary>What isolation level does PostgreSQL use by default, and what can still go wrong?</summary><div><p>Read Committed. Each statement sees the data committed before it began, so non-repeatable reads, phantoms and lost updates (read-modify-write in the app) are still possible.</p></div></details>
+<details class="qa"><summary>What is a deadlock and how do you avoid it?</summary><div><p>Two transactions each wait for a lock the other holds. PostgreSQL detects it and aborts one. Avoid it by locking rows in a consistent order and keeping transactions short.</p></div></details>
+<details class="qa"><summary>What is MVCC?</summary><div><p>Multi-version concurrency control. Updates create new row versions instead of overwriting, and each transaction reads from a snapshot. Readers and writers don't block each other; VACUUM later removes old versions.</p></div></details>
+<details class="qa"><summary>View vs materialized view?</summary><div><p>A view is a saved query that runs every time, so it's always current. A materialized view stores its result, so it's fast but stale until you run REFRESH MATERIALIZED VIEW.</p></div></details>
+<details class="qa"><summary>What is a CTE and when would you use a recursive one?</summary><div><p>A named temporary result defined with WITH, used for readability and reuse. A recursive CTE walks hierarchies: org charts, category trees, graph paths.</p></div></details>
+<details class="qa"><summary>RANK vs DENSE_RANK vs ROW_NUMBER?</summary><div><p>With salaries 100, 90, 90, 80: ROW_NUMBER gives 1, 2, 3, 4; RANK gives 1, 2, 2, 4; DENSE_RANK gives 1, 2, 2, 3.</p></div></details>
+<details class="qa"><summary>Why is <code>NOT IN</code> dangerous?</summary><div><p>If the subquery returns any NULL, <code>NOT IN</code> returns no rows at all. Use <code>NOT EXISTS</code>.</p></div></details>
+<details class="qa"><summary>How would you speed up a slow query?</summary><div><p>Measure it with EXPLAIN (ANALYZE, BUFFERS). Look for sequential scans on large tables, poor row estimates and disk sorts. Add the right index (composite, partial or covering), rewrite filters so they can use the index, refresh statistics with ANALYZE, and avoid SELECT * and N+1 query patterns in the app.</p></div></details>
+<details class="qa"><summary>SQL vs NoSQL: how do you choose?</summary><div><p>Choose SQL for relationships, transactions, consistency and ad-hoc queries (orders, payments, inventory). Choose NoSQL for huge write volumes, flexible documents, or simple key lookups at massive scale (sessions, feeds, telemetry). Many systems use both, and PostgreSQL's JSONB covers many "flexible schema" needs.</p></div></details><div class="donebar"><button class="btn markdone" type="button" data-id="cheatsheet" aria-pressed="false">Mark this stop as done</button><a class="next" href="#top">Back to the route map ↑</a></div></section>
+
+<footer style="margin-top:60px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:15px">
+  <p>SQL Route is a free learning resource. The PostgreSQL playground runs entirely in your browser using PGlite (PostgreSQL compiled to WebAssembly). No data leaves your device.</p>
+  <p>Further reading: the <a href="https://www.postgresql.org/docs/current/">official PostgreSQL documentation</a> and <a href="https://use-the-index-luke.com/">Use The Index, Luke</a>.</p>
+</footer>
+</main>
+</div>
+
+<style>
+.pg{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:2px solid var(--leaf2);box-shadow:0 -8px 30px rgba(0,0,0,.18);transform:translateY(calc(100% - 48px));transition:transform .25s ease}
+.pg.open{transform:none}
+.pg-bar{display:flex;align-items:center;gap:10px;padding:0 max(4vw,12px);height:48px;cursor:pointer}
+.pg-bar b{font-family:Archivo,sans-serif}
+.pg-bar .st{font-size:14px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-body{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0 max(4vw,12px) 14px;max-height:min(70vh,620px)}
+.pg textarea{width:100%;min-height:130px;font:15px/1.5 "JetBrains Mono",monospace;background:var(--code);color:var(--code-ink);border:1px solid #1d3a2d;border-radius:10px;padding:12px 14px;resize:vertical}
+.pg .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pg .res{overflow:auto;max-height:min(36vh,330px);border:1px solid var(--line);border-radius:10px}
+.pg .res:empty{display:none}
+.pg kbd{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.pg .hint2{font-size:13px;color:var(--muted);align-self:center}
+@media(max-width:600px){.pg .hint2{display:none}}
+</style>
+<div class="pg" id="pg" aria-label="SQL playground">
+  <div class="pg-bar" id="pgBar"><b>SQL playground</b><span class="st" id="dbState">PostgreSQL starts when you run your first query</span><button class="btn" id="pgToggle" type="button" aria-expanded="false">Open</button></div>
+  <div class="pg-body">
+    <label for="pgSql" class="hint2" style="display:block;margin-bottom:6px">Write any SQL. The Nimbu Mart tables are loaded.</label>
+    <textarea id="pgSql" spellcheck="false">SELECT c.name, COUNT(o.order_id) AS orders
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.customer_id
+GROUP BY c.name
+ORDER BY orders DESC
+LIMIT 10;</textarea>
+    <div class="row">
+      <button class="btn lime" id="pgRun" type="button">Run</button>
+      <button class="btn" id="pgReset" type="button">Reset data</button>
+      <button class="btn" id="pgTables" type="button">Show tables</button>
+      <span class="hint2"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> runs</span>
+    </div>
+    <div class="res out" id="pgOut"></div>
+  </div>
+</div>
+
+<script>
+{
+const NMOD = 13;
+const KW = /\b(SELECT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|AS|ON|JOIN|LEFT|RIGHT|FULL|INNER|OUTER|CROSS|GROUP|BY|ORDER|HAVING|LIMIT|OFFSET|DISTINCT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|INDEX|ALTER|DROP|ADD|COLUMN|CONSTRAINT|PRIMARY|KEY|FOREIGN|REFERENCES|UNIQUE|CHECK|DEFAULT|WITH|RECURSIVE|UNION|ALL|INTERSECT|EXCEPT|CASE|WHEN|THEN|ELSE|END|BETWEEN|LIKE|ILIKE|EXISTS|OVER|PARTITION|ROWS|RANGE|PRECEDING|FOLLOWING|CURRENT|ROW|UNBOUNDED|DESC|ASC|NULLS|LAST|FIRST|BEGIN|COMMIT|ROLLBACK|SAVEPOINT|TO|RETURNING|CONFLICT|DO|NOTHING|EXCLUDED|USING|FILTER|WINDOW|EXPLAIN|ANALYZE|VACUUM|TRUE|FALSE|GENERATED|ALWAYS|IDENTITY|INTERVAL|DATE|FOR|SKIP|LOCKED|ISOLATION|LEVEL|REPEATABLE|READ|COMMITTED|SERIALIZABLE|RENAME|IF|TEMP|INCLUDE|WITHIN|LATERAL|CAST|INT|INTEGER|BIGINT|SMALLINT|TEXT|NUMERIC|BOOLEAN|TIMESTAMPTZ|TIMESTAMP|ARRAY)\b/gi;
+function hl(src){
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  let out = '', i = 0;
+  const re = /(--[^\n]*)|('(?:[^']|'')*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z_0-9]*)(?=\s*\()|([A-Za-z_][A-Za-z_0-9]*)/g;
+  let m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(i, m.index));
+    if (m[1]) out += '<span class="c">' + esc(m[1]) + '</span>';
+    else if (m[2]) out += '<span class="s">' + esc(m[2]) + '</span>';
+    else if (m[3]) out += '<span class="n">' + m[3] + '</span>';
+    else if (m[4]) out += (KW.test(m[4]) ? '<span class="k">' : '<span class="f">') + esc(m[4]) + '</span>';
+    else { KW.lastIndex = 0; out += KW.test(m[5]) ? '<span class="k">' + esc(m[5]) + '</span>' : esc(m[5]); }
+    KW.lastIndex = 0;
+    i = re.lastIndex;
+  }
+  return out + esc(src.slice(i));
+}
+
+/* ---------- database ---------- */
+let seedText = null;
+const seedP = fetch('nimbu_mart.txt').then(r => r.text()).then(t => (seedText = t)).catch(() => null);
+let dbP = null;
+const stateEl = document.getElementById('dbState');
+function getDB(){
+  if (!dbP) {
+    dbP = (async () => {
+      stateEl.textContent = 'Starting PostgreSQL in your browser (about 16 MB, first time only)…';
+      const t0 = performance.now();
+      const [mod, bundle] = await Promise.all([import('./pg/index.js'), import('./pg/fsbundle.js')]);
+      const bin = atob(bundle.default), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const fsBundle = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      const db = await mod.PGlite.create({ fsBundle });
+      const seed = seedText || await seedP;
+      if (!seed) throw new Error('Could not load nimbu_mart.sql');
+      await db.exec(seed);
+      stateEl.textContent = 'PostgreSQL ready · Nimbu Mart loaded (' + ((performance.now() - t0) / 1000).toFixed(1) + ' s)';
+      return db;
+    })();
+    dbP.catch(e => { stateEl.textContent = 'Could not start PostgreSQL: ' + e.message; dbP = null; });
+  }
+  return dbP;
+}
+async function resetDB(){
+  const db = await getDB();
+  await db.exec('ROLLBACK').catch(() => {});
+  await db.exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
+  await db.exec(seedText || await seedP);
+  stateEl.textContent = 'Data reset · Nimbu Mart restored';
+}
+
+function esc(v){ return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(v){
+  if (v === null || v === undefined) return null;
+  if (v instanceof Date) {
+    const iso = v.toISOString();
+    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
+  }
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+}
+function renderResults(results, ms){
+  const shown = results.filter(r => r.fields && r.fields.length);
+  const lastAffected = results.length ? results[results.length - 1].affectedRows : 0;
+  if (!shown.length) return '<div class="ok">Done. ' + (lastAffected ? lastAffected + ' row(s) affected. ' : '') + '<span class="meta">' + ms + ' ms</span></div>';
+  return shown.slice(-3).map(r => {
+    const cols = r.fields.map(f => f.name);
+    if (cols.length === 1 && cols[0] === 'QUERY PLAN')
+      return '<pre class="plan">' + esc(r.rows.map(x => x['QUERY PLAN']).join('\n')) + '</pre>';
+    const max = 200, rows = r.rows.slice(0, max);
+    const head = '<tr>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>';
+    const body = rows.map(row => '<tr>' + cols.map(c => {
+      const v = fmt(row[c]);
+      if (v === null) return '<td class="null">NULL</td>';
+      const num = typeof row[c] === 'number' || /^-?\d+(\.\d+)?$/.test(v);
+      return '<td' + (num ? ' class="num"' : '') + '>' + esc(v) + '</td>';
+    }).join('') + '</tr>').join('');
+    const meta = r.rows.length + ' row' + (r.rows.length === 1 ? '' : 's') + (r.rows.length > max ? ' (first ' + max + ' shown)' : '') + ' · ' + ms + ' ms';
+    return '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table><div class="meta">' + meta + '</div>';
+  }).join('');
+}
+async function runSQL(sql, outEl){
+  outEl.innerHTML = '<div class="meta">Running…</div>';
+  let db;
+  try { db = await getDB(); } catch (e) { outEl.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return; }
+  const t0 = performance.now();
+  try {
+    const res = await db.exec(sql);
+    outEl.innerHTML = renderResults(res, Math.round(performance.now() - t0));
+  } catch (e) {
+    await db.exec('ROLLBACK').catch(() => {});
+    const tip = /does not exist/.test(e.message) && /relation|column/.test(e.message)
+      ? '\n\nTip: if this table or column comes from an earlier example on this page, run that example first. Reset data removes anything you created.' : '';
+    outEl.innerHTML = '<div class="err">ERROR: ' + esc(e.message + tip) + '</div>';
+  }
+}
+
+/* ---------- code blocks ---------- */
+for (const box of document.querySelectorAll('.code')) {
+  const codeEl = box.querySelector('code');
+  const src = codeEl.textContent;
+  if (box.dataset.sql) codeEl.innerHTML = hl(src);
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const isSql = !!box.dataset.sql;
+  bar.innerHTML = (box.dataset.error ? '<span class="note">This one fails on purpose</span>' : '') +
+    (isSql ? '<button type="button" class="run">Run</button><button type="button" class="edit">Edit in playground</button>' : '') +
+    '<button type="button" class="copy">Copy</button>';
+  box.appendChild(bar);
+  const out = document.createElement('div');
+  out.className = 'out';
+  out.setAttribute('aria-live', 'polite');
+  box.appendChild(out);
+  const getSrc = () => (box.previousElementSibling && box.previousElementSibling.classList.contains('try')) ? box.previousElementSibling.value : src;
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('run')) runSQL(getSrc(), out);
+    if (b.classList.contains('edit')) { pgSql.value = getSrc(); openPg(true); pgSql.focus(); }
+    if (b.classList.contains('copy')) {
+      navigator.clipboard.writeText(getSrc()).then(() => { b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500); }, () => { b.textContent = 'Select and copy'; });
+    }
+  });
+}
+
+/* ---------- practice: your-answer boxes ---------- */
+for (const p of document.querySelectorAll('.practice')) {
+  const sol = p.querySelector('details.sol');
+  const hasSql = p.querySelector('.code[data-sql]');
+  if (!hasSql) continue;
+  const ta = document.createElement('textarea');
+  ta.className = 'try'; ta.spellcheck = false;
+  ta.placeholder = '-- Write your answer here, then press Run';
+  ta.setAttribute('aria-label', 'Your answer');
+  const box = document.createElement('div');
+  box.className = 'code'; box.dataset.sql = '1';
+  box.innerHTML = '<div class="bar"><span class="note">Your answer</span><button type="button" class="run">Run</button><button type="button" class="clear">Clear</button></div><div class="out" aria-live="polite"></div>';
+  sol.before(ta, box);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('run')) runSQL(ta.value || 'SELECT \'Write a query in the box first\' AS hint;', box.querySelector('.out'));
+    if (b.classList.contains('clear')) { ta.value = ''; box.querySelector('.out').innerHTML = ''; }
+  });
+  ta.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runSQL(ta.value, box.querySelector('.out')); } });
+}
+
+/* ---------- playground ---------- */
+const pg = document.getElementById('pg'), pgSql = document.getElementById('pgSql'), pgOut = document.getElementById('pgOut'), pgToggle = document.getElementById('pgToggle');
+function openPg(v){ pg.classList.toggle('open', v); pgToggle.textContent = v ? 'Close' : 'Open'; pgToggle.setAttribute('aria-expanded', v); }
+document.getElementById('pgBar').addEventListener('click', e => { openPg(!pg.classList.contains('open')); });
+document.getElementById('openPg').addEventListener('click', () => { openPg(true); pgSql.focus(); });
+document.getElementById('pgRun').addEventListener('click', () => runSQL(pgSql.value, pgOut));
+document.getElementById('pgReset').addEventListener('click', async () => { pgOut.innerHTML = '<div class="meta">Resetting…</div>'; try { await resetDB(); pgOut.innerHTML = '<div class="ok">Nimbu Mart data restored to the original.</div>'; } catch (e) { pgOut.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; } });
+document.getElementById('pgTables').addEventListener('click', () => { pgSql.value = "SELECT table_name, string_agg(column_name || ' ' || data_type, ', ' ORDER BY ordinal_position) AS columns\nFROM information_schema.columns\nWHERE table_schema = 'public'\nGROUP BY table_name\nORDER BY table_name;"; runSQL(pgSql.value, pgOut); });
+pgSql.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runSQL(pgSql.value, pgOut); } });
+
+/* ---------- copy seed ---------- */
+document.getElementById('copySeed').addEventListener('click', async () => {
+  const msg = document.getElementById('copyMsg');
+  const t = seedText || await seedP;
+  navigator.clipboard.writeText(t || '').then(() => (msg.textContent = 'Copied ' + Math.round((t || '').length / 1024) + ' KB. Paste it into a file named nimbu_mart.sql.'),
+    () => (msg.textContent = 'Copy was blocked by the browser. Use the nimbu_mart.sql file that ships with the site instead.'));
+});
+
+/* ---------- progress ---------- */
+const KEY = 'sqlroute-done';
+let done = new Set();
+try { done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+function paint(){
+  for (const el of document.querySelectorAll('[data-mod]')) el.classList.toggle('done', done.has(el.dataset.mod));
+  for (const b of document.querySelectorAll('.markdone')) {
+    const on = done.has(b.dataset.id);
+    b.classList.toggle('on', on); b.textContent = on ? 'Completed ✓' : 'Mark this stop as done';
+    b.setAttribute('aria-pressed', on);
+  }
+  document.getElementById('prog').innerHTML = '<b>' + done.size + '</b> of ' + NMOD + ' stops done';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.markdone'); if (!b) return;
+  done.has(b.dataset.id) ? done.delete(b.dataset.id) : done.add(b.dataset.id);
+  try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch (err) {}
+  paint();
+});
+for (const s of document.querySelectorAll('.stop')) {
+  const go = () => document.getElementById(s.dataset.target).scrollIntoView();
+  s.addEventListener('click', go);
+  s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+}
+paint();
+
+/* ---------- current section highlight ---------- */
+const links = [...document.querySelectorAll('nav.toc a, .chips a')];
+const secObs = new IntersectionObserver(entries => {
+  for (const en of entries) if (en.isIntersecting) {
+    for (const a of links) a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id);
+  }
+}, { rootMargin: '-40% 0px -55% 0px' });
+for (const s of document.querySelectorAll('section.mod')) secObs.observe(s);
+
+/* wrap wide tables for phones */
+for (const t of document.querySelectorAll('main table')) {
+  if (t.closest('.tablewrap') || t.closest('.out')) continue;
+  const w = document.createElement('div'); w.className = 'tablewrap'; t.before(w); w.appendChild(t);
+}
+}
+</script>
+</body>
+</html>
